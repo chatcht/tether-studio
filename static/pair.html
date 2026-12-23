@@ -1,0 +1,2554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pair</title>
+  <style>
+    :root {
+      --bg: #efece6;
+      --ink: #1c1915;
+      --muted: #6d665c;
+      --line: #d7d0c4;
+      --paper: #f7f4ee;
+      --danger: #8c3b2a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    button, input, textarea, label { font-family: ui-sans-serif, system-ui, sans-serif; }
+    header { padding: 28px 32px 18px; border-bottom: 1px solid var(--line); }
+    h1 { font-size: 34px; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 6px; }
+    .lede { margin: 0; max-width: 44rem; color: var(--muted); font-size: 17px; line-height: 1.4; }
+    main { display: grid; grid-template-columns: 240px minmax(0, 1fr) minmax(280px, 1.25fr); min-height: calc(100vh - 140px); }
+    .finder { padding: 18px 20px 40px; min-width: 0; }
+    aside.work { border-left: 1px solid var(--line); padding: 28px 32px 40px; background: #fff; }
+    .history {
+      border-right: 1px solid var(--line);
+      padding: 18px 14px 28px;
+      max-height: calc(100vh - 120px);
+      overflow: auto;
+      position: sticky;
+      top: 0;
+    }
+    .history h2:first-child { margin-top: 0; }
+    button.new-chat {
+      width: 100%;
+      margin: 0 0 10px;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 12px; }
+    .groups button {
+      min-height: 32px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+    .groups button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    #history { display: flex; flex-direction: column; gap: 4px; }
+    #history h3 {
+      margin: 12px 0 4px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .chat-link {
+      text-align: left;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid transparent;
+      padding: 8px;
+      cursor: pointer;
+    }
+    .chat-row { display: flex; gap: 4px; align-items: stretch; }
+    .chat-link { flex: 1; min-width: 0; }
+    .chat-link.on { border-color: var(--line); background: var(--paper); }
+    .chat-link strong { display: block; font-size: 13px; line-height: 1.3; }
+    .chat-link span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .chat-link .state.running { font-weight: 600; color: #1b7a32; }
+    .chat-link .state.unseen { font-weight: 600; color: #1a56b0; }
+    button.stop {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      padding: 0 8px;
+      cursor: pointer;
+    }
+    .result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+    .result:has(#past-edits:not([hidden])) { grid-template-columns: auto minmax(0, 1fr); }
+    #past-edits[hidden], #edit-attach[hidden] { display: none; }
+    #past-edits { grid-row: 1; max-height: calc(100vh - 180px); overflow: auto; }
+    .result:has(#past-edits:not([hidden])) #stage { grid-column: 2; grid-row: 1; }
+    #edit-attach { grid-column: 1 / -1; }
+    #edit-rail { display: flex; flex-direction: column; gap: 8px; }
+    .edit-card { display: flex; align-items: center; gap: 8px; }
+    .edit-card .shot { padding: 0; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+    .edit-card .shot.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    .edit-card img { width: 64px; height: 84px; object-fit: contain; display: block; }
+    .edit-card .attach-edit {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+    .edit-card .attach-edit:disabled, #edit-targets button:disabled { opacity: 0.45; cursor: default; }
+    #edit-targets { display: flex; flex-wrap: wrap; gap: 6px; }
+    #edit-targets button { padding: 0; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+    #edit-targets img { width: 56px; height: 72px; object-fit: contain; display: block; }
+    h2 {
+      margin: 18px 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .finder h2:first-child { margin-top: 0; }
+    input, textarea {
+      width: 100%;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .suggest { position: relative; z-index: 1; }
+    .suggest:focus-within { z-index: 5; }
+    .hits {
+      position: absolute;
+      z-index: 6;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--line);
+      background: #fff;
+      max-height: 480px;
+      overflow: auto;
+      box-shadow: 0 8px 24px rgba(28, 25, 21, 0.12);
+    }
+    .hits[hidden] { display: none; }
+    .hits button { width: 100%; text-align: left; background: #fff; border: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; cursor: pointer; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+    .hits img, .hits .thumb { width: 72px; height: 96px; object-fit: contain; background: var(--paper); flex: 0 0 auto; display: block; }
+    .hits span { min-width: 0; }
+    .meta { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+    .strip, .grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .strip button, .grid button {
+      padding: 0;
+      border: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      position: relative;
+    }
+    .strip button.on, .grid button.on, .slot.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    .strip img, .grid img { width: 120px; height: 160px; object-fit: contain; display: block; }
+    label.upload {
+      display: inline-block;
+      margin-top: 8px;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #photo-upload { display: none; }
+    #uploads button em {
+      display: block;
+      max-width: 120px;
+      padding: 4px 4px 6px;
+      font-style: normal;
+      font-size: 11px;
+      line-height: 1.2;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .grid button span, .strip button span {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 11px;
+      padding: 1px 5px;
+    }
+    .slots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .slot {
+      min-height: 180px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 8px;
+      position: relative;
+    }
+    .slot strong { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .slot[draggable="true"] { cursor: grab; }
+    .slot.dragging { opacity: 0.45; }
+    .slot.over { box-shadow: inset 0 0 0 2px var(--ink); }
+    .slot img { width: 100%; height: 220px; object-fit: contain; cursor: zoom-in; }
+    .slot em { font-style: normal; font-size: 12px; text-align: center; }
+    .slot .clear {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 12px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    button.send, a.ghost {
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+    }
+    button.send:disabled, a.ghost[hidden] { opacity: 0.45; cursor: default; }
+    .fit { margin-top: 16px; border: 1px solid var(--line); background: #fff; padding: 14px 16px 16px; }
+    .fit h2 { margin: 0; }
+    .fit-kind { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+    .fit-kind button {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .fit-kind button[aria-expanded="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .fit-panel[hidden], #fit-output[hidden] { display: none; }
+    .fit fieldset { border: 0; margin: 14px 0 0; padding: 0; }
+    .fit legend, .fit .label { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; color: var(--muted); padding: 0; }
+    .fit-row { display: grid; gap: 6px; margin-top: 8px; }
+    .fit-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .fit-row.cols-5 { grid-template-columns: repeat(5, 1fr); }
+    .fit-row.cols-6 { grid-template-columns: repeat(6, 1fr); }
+    .fit-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .fit-row label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      margin: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.2;
+      text-align: center;
+      cursor: pointer;
+    }
+    .fit-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .fit-row label:has(input:checked) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .fit-row label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .fit-measures { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .fit-measures label { display: flex; flex-direction: column; gap: 6px; margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; color: var(--muted); }
+    .fit-measures input { width: 100%; background: var(--paper); }
+    .fit-measures input[type="number"] { appearance: textfield; }
+    .fit-measures input::-webkit-outer-spin-button,
+    .fit-measures input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+    #fit-text { min-height: 5.6em; margin: 8px 0 0; font-size: 14px; line-height: 1.45; }
+    .fit-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .fit-actions button { background: transparent; color: var(--ink); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
+    .fit-include { display: flex; gap: 8px; align-items: center; margin: 0 auto 0 0; border: 0; padding: 0; background: transparent; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; cursor: pointer; }
+    .fit-include input { accent-color: var(--ink); margin: 0; }
+    .fix-row { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+    .fix-row[hidden] { display: none; }
+    .fix-row .meta { margin: 0; }
+    .fix-toggle {
+      flex: 0 0 auto;
+      min-height: 40px;
+      border: 1px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .fix-toggle[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+    .fix-toggle:disabled { opacity: 0.45; cursor: default; }
+    #role-slots[hidden], #fix-thread[hidden] { display: none; }
+    .thread-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .thread-shot { position: relative; width: 120px; border: 1px solid var(--line); background: #fff; }
+    .thread-shot img { width: 120px; height: 160px; object-fit: contain; display: block; }
+    .thread-shot button {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 12px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .thread-shot em {
+      display: block;
+      padding: 4px 6px 6px;
+      font-style: normal;
+      font-size: 11px;
+      line-height: 1.2;
+    }
+    .actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    #stage { min-height: 420px; margin-top: 14px; background: var(--paper); border: 1px solid var(--line); display: grid; place-items: center; }
+    #stage img { width: 100%; max-height: calc(100vh - 160px); object-fit: contain; cursor: zoom-in; }
+    #stage.with-live img { max-height: min(62vh, calc(100vh - 360px)); }
+    #live { margin-top: 14px; }
+    #live[hidden] { display: none; }
+    #live h2 { margin-top: 0; }
+    #live .strip button:disabled { cursor: wait; opacity: 0.55; }
+    #stage.many { display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: flex-start; gap: 8px; padding: 8px; }
+    #stage.many button { padding: 0; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+    #stage.many button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    #stage.many img { width: 140px; height: 186px; max-height: none; object-fit: contain; }
+    #stage.many img.lead { width: 100%; height: auto; max-height: calc(100vh - 320px); flex: 1 0 100%; }
+    #stage.with-live.many img.lead { max-height: min(52vh, calc(100vh - 420px)); }
+    #zoom {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(28, 25, 21, 0.92);
+    }
+    #zoom.open { display: flex; }
+    #zoom img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-out; }
+    #crop[hidden] { display: none; }
+    #crop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #1c1915;
+      display: flex;
+      flex-direction: column;
+      color: #1c1915;
+    }
+    .crop-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 14px 18px;
+      background: #f7f4ee;
+      border-bottom: 1px solid #d7d0c4;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .crop-bar span { flex: 1 1 100%; color: #6d665c; font-size: 13px; }
+    .crop-bar button {
+      margin: 0;
+      background: #1c1915;
+      color: #f7f4ee;
+      border: 0;
+      padding: 8px 12px;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #crop-ratio.on { outline: 2px solid #1c1915; outline-offset: 2px; }
+    #crop-size-label { display: flex; align-items: center; gap: 8px; margin: 0; color: #6d665c; font-size: 13px; }
+    #crop-size { width: 160px; margin: 0; accent-color: #1c1915; }
+    #crop-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    #crop-image {
+      max-width: calc(100% - 48px);
+      max-height: calc(100% - 24px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    #crop-box {
+      position: absolute;
+      z-index: 2;
+      border: 1px solid #fff;
+      background: rgba(255, 255, 255, 0.01);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+      cursor: move;
+      touch-action: none;
+    }
+    #crop-box span {
+      position: absolute;
+      z-index: 3;
+      width: 22px;
+      height: 22px;
+      background: #fff;
+      border: 1px solid #1c1915;
+      touch-action: none;
+    }
+    #crop-box span[data-handle="nw"] { left: -11px; top: -11px; cursor: nwse-resize; }
+    #crop-box span[data-handle="ne"] { right: -11px; top: -11px; cursor: nesw-resize; }
+    #crop-box span[data-handle="sw"] { left: -11px; bottom: -11px; cursor: nesw-resize; }
+    #crop-box span[data-handle="se"] { right: -11px; bottom: -11px; cursor: nwse-resize; }
+    #crop-box span[data-handle="n"],
+    #crop-box span[data-handle="s"],
+    #crop-box span[data-handle="e"],
+    #crop-box span[data-handle="w"] { display: none; }
+    .save-row { display: flex; gap: 8px; margin-top: 8px; }
+    .save-row input { flex: 1; }
+    .save-row button, .saved .drop {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .saved { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .saved .row { display: flex; gap: 6px; }
+    .saved .use {
+      flex: 1;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      text-align: left;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+    .saved .use.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    .saved .drop { color: var(--muted); padding: 8px 10px; }
+    #stage p, #status { color: var(--muted); margin: 8px 0 0; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
+    #status.bad { color: var(--danger); }
+    a.admin { color: var(--ink); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 220px minmax(0, 1fr); }
+      aside.work { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+    }
+    @media (max-width: 800px) {
+      main { grid-template-columns: 1fr; }
+      .history { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
+      aside.work { border-left: 0; border-top: 1px solid var(--line); }
+      header, .finder { padding-left: 16px; padding-right: 16px; }
+      .slots { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pair</h1>
+    <p class="lede">Add up to three photos. Mark each one as the main product, a reference, or an add in. Earlier chats open from the side.</p>
+  </header>
+  <main>
+    <aside class="history">
+      <h2>Chats</h2>
+      <button type="button" class="new-chat" id="new-chat">New</button>
+      <div class="groups" role="group" aria-label="Group chats">
+        <button type="button" data-group="time" aria-pressed="true">Time</button>
+        <button type="button" data-group="brand">Brand</button>
+        <button type="button" data-group="type">Type</button>
+        <button type="button" data-group="season">Season</button>
+      </div>
+      <div id="history"></div>
+    </aside>
+    <section class="finder">
+      <h2>Product image</h2>
+      <div class="suggest">
+        <input id="product-q" type="search" placeholder="Title, brand, or SKU" autocomplete="off">
+        <ul class="hits" id="product-hits" hidden></ul>
+      </div>
+      <p class="meta" id="product-name"></p>
+      <p class="meta" id="product-hint">Click a photo to fill the selected role.</p>
+      <div class="strip" id="product-images"></div>
+      <h2>Upload</h2>
+      <label class="upload" for="photo-upload">Upload photos</label>
+      <input id="photo-upload" type="file" accept="image/*" multiple>
+      <p class="meta">Every photo you upload shows here until you reload the page.</p>
+      <div class="grid" id="uploads"></div>
+      <h2>Other image</h2>
+      <div class="suggest">
+        <input id="photo-q" type="search" placeholder="Search photos or Shopify products" autocomplete="off">
+        <ul class="hits" id="photo-product-hits" hidden></ul>
+      </div>
+      <p class="meta" id="photo-product-name"></p>
+      <div class="strip" id="photo-product-images"></div>
+      <div class="grid" id="photos"></div>
+    </section>
+    <aside class="work">
+      <h2>Images</h2>
+      <div class="fix-row">
+        <button type="button" id="fix" class="fix-toggle" aria-pressed="false">Fix</button>
+        <p class="meta" id="fix-note">Turn Fix on to choose any number of product photos. One prompt is applied to each.</p>
+      </div>
+      <p class="meta" id="role-help">Pick a role, then a photo. Drag one onto another to swap. The main product is the photo that gets edited.</p>
+      <p class="meta" id="role-note"></p>
+      <div id="role-slots">
+        <div class="slots">
+          <div class="slot on" id="slot-0"><strong>Main product</strong><em>Choose an image</em></div>
+          <div class="slot" id="slot-1"><strong>Reference</strong><em>Choose an image</em></div>
+          <div class="slot" id="slot-2"><strong>Add in</strong><em>Choose an image</em></div>
+        </div>
+      </div>
+      <div id="fix-thread" hidden>
+        <h2>Main product</h2>
+        <div id="thread-body"></div>
+      </div>
+      <h2>Prompt</h2>
+      <textarea id="prompt" placeholder="Tell the model what to change."></textarea>
+      <div class="save-row">
+        <input id="prompt-name" type="text" placeholder="Name" maxlength="80" autocomplete="off">
+        <button type="button" id="prompt-save">Save prompt</button>
+      </div>
+      <p class="meta">Name a prompt and save it. Click the name to use it again. Saving the same name replaces that prompt.</p>
+      <h2>Saved</h2>
+      <div class="saved" id="saved-prompts"></div>
+      <section class="fit">
+        <h2>Fit and length</h2>
+        <div class="fit-kind" role="group" aria-label="Fit and length">
+          <button type="button" id="fit-tops" aria-expanded="false" aria-controls="fit-tops-panel">Tops</button>
+          <button type="button" id="fit-bottoms" aria-expanded="false" aria-controls="fit-bottoms-panel">Bottoms</button>
+        </div>
+        <div class="fit-panel" id="fit-tops-panel" hidden>
+          <p class="meta">A flat photo does not show worn length. These tell the model the neckline, the body, and where the hem sits.</p>
+          <fieldset>
+            <legend>Neckline</legend>
+            <div class="fit-row cols-3">
+              <label><input type="radio" name="neck" value="low">Low neck</label>
+              <label><input type="radio" name="neck" value="mid" checked>Mid neck</label>
+              <label><input type="radio" name="neck" value="high">High neck</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Body silhouette</legend>
+            <div class="fit-row cols-6">
+              <label><input type="radio" name="body" value="slim">Slim</label>
+              <label><input type="radio" name="body" value="straight" checked>Straight</label>
+              <label><input type="radio" name="body" value="wide">Wide</label>
+              <label><input type="radio" name="body" value="balloon">Balloon</label>
+              <label><input type="radio" name="body" value="tapered">Tapered</label>
+              <label><input type="radio" name="body" value="relaxed">Relaxed</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Cloth</legend>
+            <div class="fit-row cols-3">
+              <label><input type="radio" name="top-cloth" value="soft">Soft</label>
+              <label><input type="radio" name="top-cloth" value="natural">Natural</label>
+              <label><input type="radio" name="top-cloth" value="stiff" checked>Stiff</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Intended hem position</legend>
+            <div class="fit-row cols-2">
+              <label><input type="radio" name="top-hem" value="cropped">Cropped above the waist</label>
+              <label><input type="radio" name="top-hem" value="waist">At the waist</label>
+              <label><input type="radio" name="top-hem" value="break" checked>Small break over the waistband</label>
+              <label><input type="radio" name="top-hem" value="stack">Stacking over the waistband</label>
+            </div>
+          </fieldset>
+          <div class="fit-measures">
+            <label>Model height (cm) <input id="top-height" type="number" min="1" max="250" value="178" inputmode="numeric"></label>
+            <label>Body length (cm) <input id="top-length" type="number" min="1" max="150" placeholder="Optional" inputmode="numeric"></label>
+          </div>
+        </div>
+        <div class="fit-panel" id="fit-bottoms-panel" hidden>
+          <p class="meta">A flat photo does not show worn length. These tell the model the rise, the leg, and where the hem sits.</p>
+          <fieldset>
+            <legend>Rise</legend>
+            <div class="fit-row cols-3">
+              <label><input type="radio" name="rise" value="low">Low rise</label>
+              <label><input type="radio" name="rise" value="mid" checked>Mid rise</label>
+              <label><input type="radio" name="rise" value="high">High rise</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Leg silhouette</legend>
+            <div class="fit-row cols-6">
+              <label><input type="radio" name="leg" value="slim">Slim</label>
+              <label><input type="radio" name="leg" value="straight" checked>Straight</label>
+              <label><input type="radio" name="leg" value="wide">Wide</label>
+              <label><input type="radio" name="leg" value="balloon">Balloon</label>
+              <label><input type="radio" name="leg" value="tapered">Tapered</label>
+              <label><input type="radio" name="leg" value="relaxed">Relaxed</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Cloth</legend>
+            <div class="fit-row cols-3">
+              <label><input type="radio" name="cloth" value="soft">Soft</label>
+              <label><input type="radio" name="cloth" value="natural">Natural</label>
+              <label><input type="radio" name="cloth" value="stiff" checked>Stiff</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Intended hem position</legend>
+            <div class="fit-row cols-2">
+              <label><input type="radio" name="hem" value="cropped">Cropped above ankle</label>
+              <label><input type="radio" name="hem" value="ankle">Ankle length</label>
+              <label><input type="radio" name="hem" value="break" checked>Small break over shoes</label>
+              <label><input type="radio" name="hem" value="stack">Stacking over shoes</label>
+            </div>
+          </fieldset>
+          <div class="fit-measures">
+            <label>Model height (cm) <input id="fit-height" type="number" min="1" max="250" value="178" inputmode="numeric"></label>
+            <label>Pants inseam (cm) <input id="fit-inseam" type="number" min="1" max="150" placeholder="Optional" inputmode="numeric"></label>
+          </div>
+        </div>
+        <div id="fit-output" hidden>
+          <p class="label">Generated fit instructions</p>
+          <p id="fit-text"></p>
+          <div class="fit-actions">
+            <label class="fit-include"><input type="checkbox" id="fit-include" checked> Include with the prompt</label>
+            <button type="button" id="fit-add">Add to prompt</button>
+            <button type="button" id="fit-copy">Copy</button>
+          </div>
+        </div>
+      </section>
+      <div class="actions">
+        <button type="button" class="send" id="make" disabled>Make the image</button>
+        <button type="button" class="send" id="gallery" disabled>Run the gallery</button>
+        <p id="status"></p>
+        <div class="result">
+          <div id="past-edits" hidden>
+            <h2>Edits</h2>
+            <div id="edit-rail"></div>
+          </div>
+          <div id="stage"><p>The result shows here.</p></div>
+          <div id="edit-attach" hidden>
+            <h2>Attach to</h2>
+            <p class="meta">The selected edit takes that photo's place.</p>
+            <div id="edit-targets"></div>
+          </div>
+        </div>
+        <div id="live" hidden>
+          <h2 id="live-title">On Shopify</h2>
+          <p class="meta">Click a photo. The edit takes its place and the old one comes off Shopify.</p>
+          <div class="strip" id="live-photos"></div>
+        </div>
+        <a class="ghost" id="download" hidden download>Download</a>
+        <button type="button" class="send" id="crop-open" hidden>Crop</button>
+        <button type="button" class="send" id="add" hidden>Add to the product</button>
+        <a class="admin" id="admin" hidden target="_blank" rel="noreferrer">Open in admin</a>
+      </div>
+    </aside>
+  </main>
+  <div id="zoom"><img alt=""></div>
+  <div id="crop" hidden>
+    <div class="crop-bar">
+      <strong>Crop</strong>
+      <span>Drag inside the frame to move it. Drag a corner to resize.</span>
+      <button type="button" id="crop-ratio">2:3</button>
+      <label id="crop-size-label">Size <input id="crop-size" type="range" min="15" max="100" value="80"></label>
+      <button type="button" id="crop-apply">Apply</button>
+      <button type="button" id="crop-clear">Clear</button>
+      <button type="button" id="crop-cancel">Cancel</button>
+    </div>
+    <div id="crop-stage">
+      <img id="crop-image" alt="">
+      <div id="crop-box">
+        <span data-handle="nw"></span>
+        <span data-handle="n"></span>
+        <span data-handle="ne"></span>
+        <span data-handle="w"></span>
+        <span data-handle="e"></span>
+        <span data-handle="sw"></span>
+        <span data-handle="s"></span>
+        <span data-handle="se"></span>
+      </div>
+    </div>
+  </div>
+  <script>
+    const productQuery = document.querySelector("#product-q");
+    const productHits = document.querySelector("#product-hits");
+    const productName = document.querySelector("#product-name");
+    const productImages = document.querySelector("#product-images");
+    const photoQuery = document.querySelector("#photo-q");
+    const photoProductHits = document.querySelector("#photo-product-hits");
+    const photoProductName = document.querySelector("#photo-product-name");
+    const photoProductImages = document.querySelector("#photo-product-images");
+    const photosEl = document.querySelector("#photos");
+    const uploadsEl = document.querySelector("#uploads");
+    const uploadInput = document.querySelector("#photo-upload");
+    const roleNote = document.querySelector("#role-note");
+    const prompt = document.querySelector("#prompt");
+    const promptName = document.querySelector("#prompt-name");
+    const promptSave = document.querySelector("#prompt-save");
+    const savedEl = document.querySelector("#saved-prompts");
+    let savedPrompts = [];
+    const make = document.querySelector("#make");
+    const galleryButton = document.querySelector("#gallery");
+    const statusEl = document.querySelector("#status");
+    const stage = document.querySelector("#stage");
+    const live = document.querySelector("#live");
+    const liveTitle = document.querySelector("#live-title");
+    const livePhotos = document.querySelector("#live-photos");
+    const zoom = document.querySelector("#zoom");
+    const zoomImg = zoom.querySelector("img");
+    const download = document.querySelector("#download");
+    const cropOpen = document.querySelector("#crop-open");
+    const addButton = document.querySelector("#add");
+    const adminLink = document.querySelector("#admin");
+    const fixButton = document.querySelector("#fix");
+    const fixNote = document.querySelector("#fix-note");
+    const roleHelp = document.querySelector("#role-help");
+    const roleSlots = document.querySelector("#role-slots");
+    const threadBody = document.querySelector("#thread-body");
+    const productHint = document.querySelector("#product-hint");
+    let productTimer = 0;
+    let photoTimer = 0;
+    let photoSearchTicket = 0;
+    let swapping = false;
+    let active = 0;
+    let product = null;
+    let photos = [];
+    const uploads = [];
+    let shopifyPhotos = [];
+    let results = [];
+    let batch = [];
+    const ROLE = [
+      { id: "main", title: "Main product", short: "Main" },
+      { id: "reference", title: "Reference", short: "Reference" },
+      { id: "addin", title: "Add in", short: "Add in" },
+    ];
+    const slots = [null, null, null];
+    let fixOn = false;
+    let thread = [];
+    let result = null;
+    let liveProduct = null;
+    let liveTicket = 0;
+
+    function escapeHtml(value) {
+      return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    }
+
+    function setStatus(text, bad) {
+      statusEl.textContent = text || "";
+      statusEl.classList.toggle("bad", Boolean(bad));
+    }
+
+    const historyEl = document.querySelector("#history");
+    const pastEdits = document.querySelector("#past-edits");
+    const editRail = document.querySelector("#edit-rail");
+    const editAttach = document.querySelector("#edit-attach");
+    const editTargets = document.querySelector("#edit-targets");
+    const GROUP_KEY = "pair-chat-group";
+    let chats = [];
+    let chatId = "";
+    let currentChat = null;
+    let freshChat = false;
+    let chatGroup = "time";
+    const runs = new Map();
+    let saving = false;
+    try {
+      const storedGroup = localStorage.getItem(GROUP_KEY);
+      if (storedGroup === "brand" || storedGroup === "type" || storedGroup === "season" || storedGroup === "time") chatGroup = storedGroup;
+    } catch (err) { /* the default is time */ }
+
+    function compactSlot(slot) {
+      if (!slot || slot.source === "upload") return null;
+      const row = {
+        source: slot.source,
+        label: slot.label || "",
+        preview: slot.preview || "",
+        full: slot.full || slot.preview || "",
+        imageAlt: slot.imageAlt || "",
+        fileName: slot.fileName || "",
+      };
+      if (slot.source === "shopify") {
+        row.productId = slot.productId;
+        row.index = slot.index;
+        if (slot.mediaId) row.mediaId = slot.mediaId;
+      } else if (slot.source === "find") {
+        row.id = slot.id;
+      } else if (slot.source === "photo") {
+        row.kind = slot.kind;
+        row.id = slot.id;
+      } else return null;
+      return row;
+    }
+
+    function chatPayload(item, text, options) {
+      const fresh = Boolean(options && options.fresh) || freshChat;
+      const base = !fresh && currentChat ? currentChat : {};
+      const named = product || {};
+      return {
+        id: fresh ? "" : (chatId || ""),
+        productId: base.productId || named.productId || (item && item.productId) || "",
+        title: base.title || named.title || "",
+        vendor: base.vendor || named.vendor || "",
+        productType: base.productType || named.productType || "",
+        season: base.season || named.season || "",
+        prompt: text || "",
+        fixOn,
+        slots: slots.map(compactSlot),
+        thread: thread.map(compactSlot).filter(Boolean),
+        fileName: (item && item.fileName) || "",
+        imageAlt: (item && item.imageAlt) || "",
+        label: (item && item.label) || "",
+        editProductId: (item && item.productId) || "",
+        mediaId: (item && item.mediaId) || "",
+      };
+    }
+
+    function editsToResults(chat) {
+      return (chat.edits || []).map((edit) => ({
+        id: edit.id,
+        url: edit.url,
+        productId: edit.productId || "",
+        fileName: edit.fileName || "",
+        imageAlt: edit.imageAlt || "",
+        label: edit.label || "",
+        prompt: edit.prompt || "",
+        mediaId: edit.mediaId || "",
+      }));
+    }
+
+    function chatForItem(base, item) {
+      return {
+        ...base,
+        fileName: (item && item.fileName) || "",
+        imageAlt: (item && item.imageAlt) || "",
+        label: (item && item.label) || "",
+        editProductId: (item && item.productId) || "",
+        mediaId: (item && item.mediaId) || "",
+      };
+    }
+
+    function draftName() {
+      const title = (product && product.title) || "";
+      const vendor = (product && product.vendor) || "";
+      if (title && vendor) return `${title} · ${vendor}`;
+      if (title || vendor) return title || vendor;
+      const label = (slots[0] && slots[0].label) || (thread[0] && thread[0].label) || "";
+      return label || "Upload";
+    }
+
+    function currentRun() {
+      return [...runs.values()].find((run) => run.key === chatId || run.chatId === chatId) || null;
+    }
+
+    function viewingRun(run) {
+      return Boolean(run) && (chatId === run.key || chatId === run.chatId);
+    }
+
+    function mergeChat(incoming) {
+      const existing = chats.find((item) => item.id === incoming.id);
+      if (!existing) return incoming;
+      const byId = new Map();
+      for (const edit of [...(existing.edits || []), ...(incoming.edits || [])]) byId.set(edit.id, edit);
+      const edits = [...byId.values()].sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+      const newer = (incoming.updated || "") >= (existing.updated || "") ? incoming : existing;
+      return { ...newer, edits };
+    }
+
+    function listChats() {
+      const rows = chats.slice();
+      for (const run of runs.values()) {
+        if (run.chatId && rows.some((item) => item.id === run.chatId)) continue;
+        if (rows.some((item) => item.id === run.key)) continue;
+        rows.unshift({
+          id: run.key,
+          name: run.name,
+          vendor: run.vendor || "",
+          productType: run.productType || "",
+          season: run.season || "",
+          updated: run.started,
+          pending: true,
+        });
+      }
+      return rows;
+    }
+
+    function chatState(item) {
+      const running = [...runs.values()].some((run) => run.key === item.id || run.chatId === item.id);
+      if (running) return "running";
+      if (item.unseen) return "unseen";
+      return "stopped";
+    }
+
+    function whenLabel(iso) {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return "";
+      return date.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    }
+
+    function chatButton(item) {
+      const on = item.id === chatId || (currentRun() && (currentRun().key === item.id || currentRun().chatId === item.id)) ? " on" : "";
+      const state = chatState(item);
+      const label = state === "running" ? "Running" : state === "unseen" ? "Ready to review" : "Inactive";
+      const when = whenLabel(item.updated);
+      const stop = state === "running"
+        ? `<button type="button" class="stop" data-stop="${escapeHtml(item.id)}">Stop</button>`
+        : "";
+      return `<div class="chat-row">
+        <button type="button" class="chat-link${on}" data-id="${escapeHtml(item.id)}">
+          <strong>${escapeHtml(item.name || "Upload")}</strong>
+          <span><span class="state ${state}">${label}</span>${when ? ` · ${escapeHtml(when)}` : ""}</span>
+        </button>
+        ${stop}
+      </div>`;
+    }
+
+    function seasonRank(code) {
+      const match = /^([A-Z]{2})(\d{2})$/.exec(code || "");
+      if (!match) return -1;
+      const part = { SS: 0, PF: 1, FW: 2, AW: 2 }[match[1]];
+      if (part == null) return -1;
+      return Number(match[2]) * 10 + part;
+    }
+
+    function paintHistory() {
+      document.querySelectorAll(".groups button").forEach((button) => {
+        button.setAttribute("aria-pressed", button.dataset.group === chatGroup ? "true" : "false");
+      });
+      const rows = listChats().sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
+      if (!rows.length) {
+        historyEl.innerHTML = `<p class="meta">Chats you make show up here.</p>`;
+        return;
+      }
+      if (chatGroup === "time") {
+        historyEl.innerHTML = rows.map(chatButton).join("");
+      } else {
+        const labelOf = chatGroup === "brand"
+          ? (item) => item.vendor || "No brand"
+          : chatGroup === "type"
+            ? (item) => item.productType || "No type"
+            : (item) => item.season || "No season";
+        const groups = new Map();
+        rows.forEach((item) => {
+          const name = labelOf(item);
+          if (!groups.has(name)) groups.set(name, []);
+          groups.get(name).push(item);
+        });
+        const names = [...groups.keys()].sort((a, b) => {
+          const emptyA = a.startsWith("No ");
+          const emptyB = b.startsWith("No ");
+          if (emptyA !== emptyB) return emptyA ? 1 : -1;
+          if (chatGroup === "season") return seasonRank(b) - seasonRank(a);
+          return a.localeCompare(b);
+        });
+        historyEl.innerHTML = names.map((name) => `
+          <h3>${escapeHtml(name)}</h3>
+          ${groups.get(name).map(chatButton).join("")}
+        `).join("");
+      }
+      historyEl.querySelectorAll(".chat-link").forEach((button) => {
+        button.addEventListener("click", () => openChat(button.dataset.id));
+      });
+      historyEl.querySelectorAll(".stop").forEach((button) => {
+        button.addEventListener("click", () => stopRun(button.dataset.stop));
+      });
+    }
+
+    function paintEdits() {
+      if (!results.length) {
+        pastEdits.hidden = true;
+        editRail.innerHTML = "";
+        return;
+      }
+      pastEdits.hidden = false;
+      const shots = results.slice().reverse();
+      editRail.innerHTML = shots.map((item) => {
+        const on = result && result.id === item.id ? " on" : "";
+        return `<div class="edit-card">
+          <button type="button" class="shot${on}" data-edit="${escapeHtml(item.id)}" title="${escapeHtml(item.prompt || item.label || "Edit")}"><img src="${escapeHtml(freshUrl(item.url))}" alt=""></button>
+          <button type="button" class="attach-edit" data-attach-edit="${escapeHtml(item.id)}"${swapping ? " disabled" : ""}>Attach</button>
+        </div>`;
+      }).join("");
+      paintAttach();
+    }
+
+    function attachProduct() {
+      if (product && product.images && product.images.length) return product;
+      if (liveProduct && liveProduct.images && liveProduct.images.length) return liveProduct;
+      return null;
+    }
+
+    function paintAttach() {
+      const row = result ? attachProduct() : null;
+      const images = ((row && row.images) || []).filter((image) => image.id);
+      editAttach.hidden = !images.length;
+      if (!images.length) {
+        editTargets.innerHTML = "";
+        return;
+      }
+      editTargets.innerHTML = images.map((image) => `
+        <button type="button" data-attach-media="${escapeHtml(image.id)}" title="Attach the selected edit to this photo"${swapping ? " disabled" : ""}><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt || "")}"></button>
+      `).join("");
+    }
+
+    editRail.addEventListener("click", (event) => {
+      const attach = event.target.closest("[data-attach-edit]");
+      const pick = event.target.closest("[data-edit]");
+      const id = attach ? attach.dataset.attachEdit : (pick ? pick.dataset.edit : "");
+      if (!id || (attach && attach.disabled)) return;
+      const shot = results.find((item) => item.id === id);
+      if (!shot) return;
+      result = shot;
+      paintStage();
+      paintSlots();
+      if (!attach) return;
+      const images = ((attachProduct() || {}).images) || [];
+      if (shot.mediaId && images.some((image) => image.id === shot.mediaId)) {
+        swapPhoto(shot.mediaId);
+        return;
+      }
+      if (!images.length) setStatus("Pick a product. Then click one of its photos to attach this edit.");
+      else setStatus("Click a product photo under Edits. This edit takes its place.");
+    });
+
+    editTargets.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-attach-media]");
+      if (!button || button.disabled) return;
+      swapPhoto(button.dataset.attachMedia);
+    });
+
+    function writeChatUrl() {
+      const params = new URLSearchParams(location.search);
+      if (/^[a-f0-9]{12}$/.test(chatId)) params.set("chat", chatId);
+      else params.delete("chat");
+      const query = params.toString();
+      history.replaceState(null, "", location.pathname + (query ? `?${query}` : ""));
+    }
+
+    function stopRun(id) {
+      const run = [...runs.values()].find((item) => item.key === id || item.chatId === id);
+      if (!run) return;
+      run.controller.abort();
+    }
+
+    async function markSeen(id) {
+      if (!/^[a-f0-9]{12}$/.test(id || "")) return;
+      try {
+        const response = await fetch("/api/pair/chats/seen", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id }),
+        });
+        const body = await response.json();
+        if (!response.ok || !body.chat) return;
+        const merged = mergeChat({ ...body.chat, unseen: false });
+        const index = chats.findIndex((item) => item.id === id);
+        if (index >= 0) chats[index] = merged;
+        if (currentChat && currentChat.id === id) currentChat = merged;
+        paintHistory();
+      } catch (err) { /* the open chat is still on screen */ }
+    }
+
+    function restoreWorking(chat) {
+      const saved = Array.isArray(chat.slots) ? chat.slots : [];
+      slots[0] = saved[0] || null;
+      slots[1] = saved[1] || null;
+      slots[2] = saved[2] || null;
+      thread = Array.isArray(chat.thread) ? chat.thread.filter(Boolean) : [];
+      if (location.pathname === "/retouch") {
+        fixOn = true;
+        if (!thread.length && slots[0]) thread = [slots[0]];
+      }
+      active = slots.findIndex((slot) => !slot);
+      if (active < 0) active = 0;
+    }
+
+    async function loadMainProduct(productId) {
+      if (!productId) return;
+      if (product && product.productId === productId && product.images && product.images.length) {
+        productName.textContent = [product.vendor, product.title].filter(Boolean).join(" · ");
+        paintProductImages();
+        return;
+      }
+      productName.textContent = "Looking up the product.";
+      productImages.innerHTML = "";
+      const response = await fetch("/api/pair/product?id=" + encodeURIComponent(productId));
+      const body = await response.json();
+      if (!response.ok) {
+        productName.textContent = body.error || "That product could not be opened.";
+        return;
+      }
+      product = body.product;
+      productName.textContent = [product.vendor, product.title].filter(Boolean).join(" · ");
+      paintProductImages();
+      paintLive();
+    }
+
+    async function openChat(id) {
+      const run = [...runs.values()].find((item) => item.key === id || item.chatId === id);
+      const chat = chats.find((item) => item.id === id) || (run && chats.find((item) => item.id === run.chatId));
+      if (!chat && !run) return;
+      if (chatId === id || (run && (chatId === run.key || chatId === run.chatId))) {
+        if (chat) await markSeen(chat.id);
+        return;
+      }
+      freshChat = false;
+      adminLink.hidden = true;
+      closeZoom();
+      batch = [];
+      if (chat) {
+        chatId = chat.id;
+        currentChat = chat;
+        prompt.value = chat.prompt || "";
+        restoreWorking(chat);
+        results = editsToResults(chat);
+        result = results[results.length - 1] || null;
+        if (chat.notice) {
+          setStatus(chat.notice, true);
+          chat.notice = "";
+        }
+        await loadMainProduct(chat.productId);
+        await markSeen(chat.id);
+      } else {
+        chatId = run.key;
+        currentChat = null;
+        prompt.value = run.view.prompt || "";
+        slots[0] = (run.view.slots && run.view.slots[0]) || null;
+        slots[1] = (run.view.slots && run.view.slots[1]) || null;
+        slots[2] = (run.view.slots && run.view.slots[2]) || null;
+        thread = (run.view.thread || []).slice();
+        if (location.pathname !== "/retouch") fixOn = Boolean(run.view.fixOn);
+        results = [];
+        result = null;
+        setStatus("Running.");
+        if (run.view.productId) await loadMainProduct(run.view.productId);
+      }
+      paintHistory();
+      paintStage();
+      paintProductImages();
+      paintPhotoProducts();
+      paintPhotos();
+      paintUploads();
+      paintSlots();
+      paintSaved();
+      writeChatUrl();
+    }
+
+    function newChat() {
+      freshChat = true;
+      chatId = "";
+      currentChat = null;
+      results = [];
+      batch = [];
+      result = null;
+      prompt.value = "";
+      adminLink.hidden = true;
+      closeZoom();
+      setStatus("");
+      paintHistory();
+      paintStage();
+      paintSlots();
+      paintSaved();
+      writeChatUrl();
+    }
+
+    async function loadChats() {
+      try {
+        const response = await fetch("/api/pair/chats");
+        const body = await response.json();
+        chats = response.ok ? (body.chats || []) : [];
+      } catch (err) {
+        chats = [];
+      }
+      paintHistory();
+    }
+
+    document.querySelector("#new-chat").addEventListener("click", newChat);
+    document.querySelectorAll(".groups button").forEach((button) => {
+      button.addEventListener("click", () => {
+        chatGroup = button.dataset.group || "time";
+        try { localStorage.setItem(GROUP_KEY, chatGroup); } catch (err) { /* the choice still applies */ }
+        paintHistory();
+      });
+    });
+
+    function shopifyProductId() {
+      if (fixOn) {
+        const hit = thread.find((item) => item && item.source === "shopify" && item.productId);
+        return hit ? hit.productId : "";
+      }
+      const slot = slots[0];
+      return slot && slot.source === "shopify" ? slot.productId : "";
+    }
+
+    function resultProductId(item) {
+      return item && item.productId ? item.productId : shopifyProductId();
+    }
+
+    function shotsToAdd() {
+      if (batch.length) return batch.slice();
+      return result ? [result] : [];
+    }
+
+    function canMake() {
+      const hasPhoto = fixOn ? thread.length > 0 : Boolean(slots[0]);
+      return hasPhoto && Boolean(promptForModel()) && !currentRun();
+    }
+
+    function paintSlots() {
+      slots.forEach((slot, index) => {
+        const button = document.querySelector(`#slot-${index}`);
+        button.classList.toggle("on", index === active);
+        button.draggable = Boolean(slot);
+        const label = slot ? escapeHtml(slot.label || "Image") : "Choose an image";
+        const title = ROLE[index].title;
+        button.innerHTML = slot
+          ? `<strong>${title}</strong><button type="button" class="clear" data-clear="${index}">Remove</button><img src="${escapeHtml(slot.preview)}" alt="" draggable="false"><em>${label}</em>`
+          : `<strong>${title}</strong><em>${label}</em>`;
+      });
+      roleSlots.hidden = fixOn;
+      document.querySelector("#fix-thread").hidden = !fixOn;
+      roleHelp.hidden = fixOn;
+      fixButton.setAttribute("aria-pressed", fixOn ? "true" : "false");
+      fixButton.disabled = false;
+      fixNote.textContent = fixOn
+        ? "Click product photos to add or remove them. One prompt is applied to each."
+        : "Turn Fix on to choose any number of product photos. One prompt is applied to each.";
+      productHint.textContent = fixOn
+        ? "Click photos to add or remove them from the main product."
+        : "Click a photo to fill the selected role.";
+      roleNote.textContent = fixOn
+        ? (thread.length ? `${thread.length === 1 ? "1 photo" : `${thread.length} photos`} in the main product. One prompt is applied to each.` : "Choose product photos. One prompt is applied to each.")
+        : `Next photo fills ${ROLE[active].title}. The main product is the photo that gets edited.`;
+      paintThread();
+      const running = Boolean(currentRun());
+      make.disabled = running ? false : !canMake();
+      make.textContent = running ? "Stop" : (fixOn ? "Fix the images" : "Make the image");
+      const galleryReady = Boolean(product && product.images && product.images.length && promptForModel());
+      galleryButton.disabled = running || !galleryReady;
+      cropOpen.hidden = !result;
+      const adding = shotsToAdd();
+      addButton.hidden = !adding.some((item) => resultProductId(item));
+      addButton.textContent = adding.length > 1 ? "Add all to the product" : "Add to the product";
+    }
+
+    function mark(item) {
+      const marks = [];
+      if (fixOn) {
+        if (thread.some((slot) => sameImage(slot, item))) marks.push("Main");
+      } else {
+        slots.forEach((slot, index) => {
+          if (sameImage(slot, item)) marks.push(ROLE[index].short);
+        });
+      }
+      return marks.length ? `<span>${marks.join(" ")}</span>` : "";
+    }
+
+    function chosen(item) {
+      if (fixOn) return thread.some((slot) => sameImage(slot, item));
+      return slots.some((slot) => sameImage(slot, item));
+    }
+
+    function closeZoom() {
+      zoom.classList.remove("open");
+      zoomImg.removeAttribute("src");
+    }
+
+    function clearSlot(index) {
+      slots[index] = null;
+      active = index;
+      closeZoom();
+      paintStage();
+      paintProductImages();
+      paintPhotoProducts();
+      paintPhotos();
+      paintUploads();
+      paintSlots();
+    }
+
+    function sameImage(slot, item) {
+      if (!slot || !item) return false;
+      if (item.source === "shopify" && slot.source === "shopify") return slot.productId === item.productId && slot.index === item.index;
+      if (item.source === "photo" && slot.source === "photo") return slot.kind === item.kind && slot.id === item.id;
+      if (item.source === "upload" && slot.source === "upload") return slot.id === item.id;
+      if (item.source === "find" && slot.source === "find") return slot.id === item.id;
+      return false;
+    }
+
+    function assign(item) {
+      const previous = slots.findIndex((slot, index) => index !== active && sameImage(slot, item));
+      if (previous >= 0) slots[previous] = null;
+      slots[active] = item;
+      closeZoom();
+      paintStage();
+      paintProductImages();
+      paintPhotoProducts();
+      paintPhotos();
+      paintUploads();
+      paintSlots();
+    }
+
+    function toggleThread(item) {
+      const index = thread.findIndex((slot) => sameImage(slot, item));
+      if (index >= 0) thread.splice(index, 1);
+      else if (thread.length >= 24) {
+        setStatus("Choose up to 24 photos.", true);
+        return;
+      } else thread.push(item);
+      closeZoom();
+      paintStage();
+      paintProductImages();
+      paintPhotoProducts();
+      paintPhotos();
+      paintUploads();
+      paintSlots();
+    }
+
+    function choose(item) {
+      if (fixOn) toggleThread(item);
+      else assign(item);
+    }
+
+    function setFix(on) {
+      if (on === fixOn) return;
+      if (on && !thread.length && slots[0]) thread = [slots[0]];
+      if (!on && thread[0] && !slots[0]) slots[0] = thread[0];
+      fixOn = on;
+      paintProductImages();
+      paintPhotoProducts();
+      paintPhotos();
+      paintUploads();
+      paintSlots();
+    }
+
+    function paintThread() {
+      if (!thread.length) {
+        threadBody.innerHTML = `<p class="meta">Click product photos. Each one goes into the main product.</p>`;
+        return;
+      }
+      threadBody.innerHTML = `<div class="thread-row">${thread.map((item, index) => `
+        <div class="thread-shot"><img src="${escapeHtml(item.preview)}" alt=""><button type="button" data-thread-remove="${index}">Remove</button><em>${escapeHtml(item.label || "Image")}</em></div>
+      `).join("")}</div>`;
+      threadBody.querySelectorAll("[data-thread-remove]").forEach((button) => {
+        button.addEventListener("click", () => {
+          thread.splice(Number(button.dataset.threadRemove), 1);
+          closeZoom();
+          paintStage();
+          paintProductImages();
+          paintPhotoProducts();
+          paintPhotos();
+          paintUploads();
+          paintSlots();
+        });
+      });
+    }
+
+    function productSource(image) {
+      return {
+        source: "shopify",
+        productId: product.productId,
+        index: image.index,
+        preview: image.url,
+        full: image.url,
+        label: `${product.vendor ? product.vendor + " · " : ""}${product.title}`,
+        imageAlt: product.imageAlt || "",
+        fileName: product.imageName || "",
+        mediaId: image.id || "",
+      };
+    }
+
+    function paintProductImages() {
+      const images = product ? product.images || [] : [];
+      productImages.innerHTML = images.map((image) => {
+        const item = { source: "shopify", productId: product.productId, index: image.index };
+        const on = chosen(item) ? " on" : "";
+        return `<button type="button" class="${on}" data-index="${image.index}">${mark(item)}<img src="${escapeHtml(image.url)}" alt=""></button>`;
+      }).join("");
+      productImages.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => {
+          const image = images.find((item) => item.index === Number(button.dataset.index));
+          if (!image) return;
+          choose(productSource(image));
+        });
+      });
+      paintAttach();
+    }
+
+    function paintPhotoProducts() {
+      photoProductImages.innerHTML = shopifyPhotos.map((image, index) => {
+        const item = { source: "shopify", productId: image.productId, index: image.index };
+        const on = chosen(item) ? " on" : "";
+        return `<button type="button" class="${on}" data-shopify="${index}">${mark(item)}<img src="${escapeHtml(image.preview)}" alt=""></button>`;
+      }).join("");
+      photoProductImages.querySelectorAll("[data-shopify]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const image = shopifyPhotos[Number(button.dataset.shopify)];
+          if (!image) return;
+          choose(image);
+        });
+      });
+    }
+
+    function paintPhotos() {
+      photosEl.innerHTML = photos.map((image) => {
+        const item = { source: "photo", kind: image.kind, id: image.id };
+        const on = chosen(item) ? " on" : "";
+        return `<button type="button" class="${on}" data-kind="${escapeHtml(image.kind)}" data-id="${escapeHtml(image.id)}">${mark(item)}<img src="${escapeHtml(image.thumb)}" alt=""></button>`;
+      }).join("");
+      photosEl.querySelectorAll("[data-kind]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const image = photos.find((item) => item.kind === button.dataset.kind && item.id === button.dataset.id);
+          if (!image) return;
+          choose({
+            source: "photo",
+            kind: image.kind,
+            id: image.id,
+            preview: image.thumb,
+            full: image.url,
+            label: [image.vendor, image.title || image.name].filter(Boolean).join(" · "),
+          });
+        });
+      });
+    }
+
+    function paintUploads() {
+      uploadsEl.innerHTML = uploads.map((image) => {
+        const item = { source: "upload", id: image.id };
+        const on = chosen(item) ? " on" : "";
+        return `<button type="button" class="${on}" data-upload="${escapeHtml(image.id)}" title="${escapeHtml(image.name)}">${mark(item)}<img src="${escapeHtml(image.preview)}" alt=""><em>${escapeHtml(image.name)}</em></button>`;
+      }).join("");
+      uploadsEl.querySelectorAll("[data-upload]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const image = uploads.find((item) => item.id === button.dataset.upload);
+          if (!image) return;
+          choose({
+            source: "upload",
+            id: image.id,
+            preview: image.preview,
+            full: image.preview,
+            label: image.name,
+          });
+        });
+      });
+    }
+
+    uploadInput.addEventListener("change", () => {
+      const files = [...(uploadInput.files || [])];
+      uploadInput.value = "";
+      const added = [];
+      files.forEach((file) => {
+        if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|gif|heic|heif|tif|tiff)$/i.test(file.name || "")) return;
+        added.push({
+          id: `u${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
+          name: file.name || "Photo",
+          file,
+          preview: URL.createObjectURL(file),
+        });
+      });
+      if (!added.length) {
+        setStatus(files.length ? "Choose image files." : "", Boolean(files.length));
+        return;
+      }
+      uploads.push(...added);
+      paintUploads();
+      setStatus(added.length === 1 ? "1 photo added." : `${added.length} photos added.`);
+    });
+
+    function shopifyPhotoRows(chosen) {
+      const label = `${chosen.vendor ? chosen.vendor + " · " : ""}${chosen.title}`;
+      return (chosen.images || []).map((image) => ({
+        source: "shopify",
+        productId: chosen.productId,
+        index: image.index,
+        preview: image.url,
+        full: image.url,
+        label,
+        imageAlt: chosen.imageAlt || "",
+        fileName: chosen.imageName || "",
+        mediaId: image.id || "",
+      }));
+    }
+
+    async function choosePhotoProduct(row) {
+      photoProductHits.hidden = true;
+      photoProductName.textContent = "Looking up the product.";
+      const response = await fetch("/api/pair/product?id=" + encodeURIComponent(row.productId));
+      const body = await response.json();
+      if (!response.ok) {
+        shopifyPhotos = [];
+        photoProductName.textContent = body.error || "That product could not be opened.";
+        paintPhotoProducts();
+        return;
+      }
+      const chosen = body.product;
+      shopifyPhotos = shopifyPhotoRows(chosen);
+      photoProductName.textContent = [chosen.vendor, chosen.title].filter(Boolean).join(" · ");
+      paintPhotoProducts();
+    }
+
+    async function chooseProduct(row) {
+      productHits.hidden = true;
+      productQuery.value = "";
+      productName.textContent = "Looking up the product.";
+      productImages.innerHTML = "";
+      const response = await fetch("/api/pair/product?id=" + encodeURIComponent(row.productId));
+      const body = await response.json();
+      if (!response.ok) {
+        product = null;
+        productName.textContent = body.error || "That product could not be opened.";
+        paintLive();
+        return;
+      }
+      product = body.product;
+      productName.textContent = [product.vendor, product.title].filter(Boolean).join(" · ");
+      paintProductImages();
+      paintLive();
+      const existing = chats
+        .filter((item) => item.productId === product.productId)
+        .sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))[0];
+      if (existing && !freshChat) {
+        await openChat(existing.id);
+        return;
+      }
+      if (currentChat && currentChat.productId && currentChat.productId !== product.productId) {
+        freshChat = true;
+        chatId = "";
+        currentChat = null;
+        results = [];
+        batch = [];
+        result = null;
+        adminLink.hidden = true;
+        paintHistory();
+        paintStage();
+        writeChatUrl();
+      }
+      paintSlots();
+    }
+
+    async function searchProducts() {
+      const query = productQuery.value.trim();
+      if (query.length < 2) {
+        productHits.hidden = true;
+        return;
+      }
+      const response = await fetch("/api/tether/products?q=" + encodeURIComponent(query));
+      const body = await response.json();
+      if (!response.ok) {
+        productHits.hidden = false;
+        productHits.innerHTML = `<li><button type="button">${escapeHtml(body.error || "Search failed")}</button></li>`;
+        return;
+      }
+      const seen = new Set();
+      const rows = [];
+      for (const row of body.products || []) {
+        if (seen.has(row.productId)) continue;
+        seen.add(row.productId);
+        rows.push(row);
+      }
+      showProductHits(productHits, rows, body, chooseProduct);
+    }
+
+    function showProductHits(list, rows, body, choose) {
+      list.hidden = false;
+      list.innerHTML = rows.length
+        ? rows.map((row, index) => {
+          const title = escapeHtml([row.vendor, row.title].filter(Boolean).join(" · "));
+          const thumb = row.preview ? `<img src="${escapeHtml(row.preview)}" alt="">` : `<span class="thumb"></span>`;
+          return `<li><button type="button" data-index="${index}">${thumb}<span>${title}</span></button></li>`;
+        }).join("")
+        : `<li><button type="button">${escapeHtml((body && body.error) || "No matching product")}</button></li>`;
+      list.querySelectorAll("button").forEach((button) => {
+        const row = rows[Number(button.dataset.index)];
+        if (!row) return;
+        button.addEventListener("click", () => choose(row));
+      });
+    }
+
+    async function searchPhotos() {
+      const query = photoQuery.value.trim();
+      const ticket = ++photoSearchTicket;
+      if (query.length < 2) {
+        photos = [];
+        shopifyPhotos = [];
+        photoProductHits.hidden = true;
+        photoProductName.textContent = "";
+        paintPhotoProducts();
+        paintPhotos();
+        return;
+      }
+      const productTask = fetch("/api/tether/products?q=" + encodeURIComponent(query)).then(async (response) => {
+        const body = await response.json();
+        if (ticket !== photoSearchTicket) return;
+        if (!response.ok) {
+          showProductHits(photoProductHits, [], body, choosePhotoProduct);
+          return;
+        }
+        const seen = new Set();
+        const rows = [];
+        for (const row of body.products || []) {
+          if (seen.has(row.productId)) continue;
+          seen.add(row.productId);
+          rows.push(row);
+        }
+        showProductHits(photoProductHits, rows, body, choosePhotoProduct);
+      });
+      const photoTask = fetch("/api/editorial?q=" + encodeURIComponent(query)).then(async (response) => {
+        const body = await response.json();
+        if (ticket !== photoSearchTicket) return;
+        photos = response.ok ? (body.images || []).slice(0, 24) : [];
+        paintPhotos();
+      });
+      await Promise.all([productTask, photoTask]);
+    }
+
+    function openZoom(src) {
+      if (!src) return;
+      zoomImg.src = src;
+      zoom.classList.add("open");
+    }
+
+    let dragFrom = null;
+    let dragMoved = false;
+
+    function swapSlots(from, to) {
+      if (from === to || !slots[from]) return;
+      const held = slots[from];
+      slots[from] = slots[to];
+      slots[to] = held;
+      if (active === from) active = to;
+      else if (active === to) active = from;
+      paintProductImages();
+      paintPhotoProducts();
+      paintPhotos();
+      paintUploads();
+      paintSlots();
+    }
+
+    document.querySelectorAll(".slot").forEach((button) => {
+      button.addEventListener("dragstart", (event) => {
+        if (event.target.closest("[data-clear]")) {
+          event.preventDefault();
+          return;
+        }
+        const index = Number(button.id.slice(5));
+        if (!slots[index]) {
+          event.preventDefault();
+          return;
+        }
+        dragFrom = index;
+        dragMoved = true;
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", String(index));
+        button.classList.add("dragging");
+      });
+      button.addEventListener("dragover", (event) => {
+        if (dragFrom == null) return;
+        event.preventDefault();
+        button.classList.add("over");
+      });
+      button.addEventListener("dragleave", () => button.classList.remove("over"));
+      button.addEventListener("drop", (event) => {
+        event.preventDefault();
+        const from = dragFrom;
+        button.classList.remove("over");
+        if (from == null) return;
+        swapSlots(from, Number(button.id.slice(5)));
+      });
+      button.addEventListener("dragend", () => {
+        dragFrom = null;
+        button.classList.remove("dragging");
+        document.querySelectorAll(".slot").forEach((slot) => slot.classList.remove("over"));
+        setTimeout(() => { dragMoved = false; }, 0);
+      });
+      button.addEventListener("click", (event) => {
+        if (dragMoved) {
+          dragMoved = false;
+          return;
+        }
+        const index = Number(button.id.slice(5));
+        if (event.target.closest("[data-clear]")) {
+          clearSlot(index);
+          return;
+        }
+        active = index;
+        paintSlots();
+        if (event.target.closest("img") && slots[index] && slots[index].full) openZoom(slots[index].full);
+      });
+    });
+    productQuery.addEventListener("input", () => {
+      clearTimeout(productTimer);
+      productTimer = setTimeout(searchProducts, 220);
+    });
+    photoQuery.addEventListener("input", () => {
+      clearTimeout(photoTimer);
+      photoTimer = setTimeout(searchPhotos, 220);
+    });
+    function paintSaved() {
+      const current = prompt.value.trim();
+      savedEl.innerHTML = savedPrompts.map((item) => {
+        const on = current === item.text ? " on" : "";
+        return `<div class="row"><button type="button" class="use${on}" data-id="${escapeHtml(item.id)}">${escapeHtml(item.name)}</button><button type="button" class="drop" data-drop="${escapeHtml(item.id)}">Remove</button></div>`;
+      }).join("");
+    }
+
+    async function loadSaved() {
+      const response = await fetch("/api/pair/prompts");
+      const body = await response.json();
+      savedPrompts = response.ok ? (body.prompts || []) : [];
+      paintSaved();
+    }
+
+    prompt.addEventListener("input", () => {
+      paintSlots();
+      paintSaved();
+    });
+    promptSave.addEventListener("click", async () => {
+      const name = promptName.value.trim();
+      const text = prompt.value.trim();
+      if (!name) {
+        setStatus("Name the prompt.", true);
+        return;
+      }
+      if (!text) {
+        setStatus("Write a prompt first.", true);
+        return;
+      }
+      promptSave.disabled = true;
+      try {
+        const response = await fetch("/api/pair/prompts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, text }),
+        });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error || "That prompt was not saved.");
+        savedPrompts = body.prompts || [];
+        paintSaved();
+        setStatus(`Saved ${name}.`);
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+      promptSave.disabled = false;
+    });
+    savedEl.addEventListener("click", async (event) => {
+      const use = event.target.closest("[data-id]");
+      if (use) {
+        const item = savedPrompts.find((row) => row.id === use.dataset.id);
+        if (!item) return;
+        prompt.value = item.text;
+        promptName.value = item.name;
+        paintSlots();
+        paintSaved();
+        return;
+      }
+      const drop = event.target.closest("[data-drop]");
+      if (!drop) return;
+      const response = await fetch("/api/pair/prompts/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: drop.dataset.drop }),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        setStatus(body.error || "That prompt was not removed.", true);
+        return;
+      }
+      savedPrompts = body.prompts || [];
+      paintSaved();
+    });
+    loadSaved();
+    function shopifySlot() {
+      if (fixOn) {
+        if (result && result.productId) return result;
+        return thread.find((item) => item && item.source === "shopify") || null;
+      }
+      const slot = slots[0];
+      return slot && slot.source === "shopify" ? slot : null;
+    }
+
+    function freshUrl(url) {
+      return url + (String(url).includes("?") ? "&" : "?") + "v=" + Date.now();
+    }
+
+    function paintStage() {
+      const named = shopifySlot();
+      const current = result || results[results.length - 1];
+      if (!current) {
+        stage.classList.remove("many");
+        stage.innerHTML = "<p>The result shows here.</p>";
+        download.hidden = true;
+      } else {
+        const fresh = freshUrl(current.url);
+        download.hidden = false;
+        download.href = fresh;
+        download.download = current.fileName || (named && named.fileName) || "tether-studio.jpg";
+        stage.classList.remove("many");
+        const alt = current.imageAlt || (named && named.imageAlt) || "";
+        stage.innerHTML = `<img src="${escapeHtml(fresh)}" alt="${escapeHtml(alt)}">`;
+      }
+      paintEdits();
+      paintLive();
+    }
+
+    function swapProductId() {
+      if (result && result.productId) return result.productId;
+      return product && product.productId ? product.productId : "";
+    }
+
+    function renderLive(row) {
+      const images = (row && row.images) || [];
+      stage.classList.add("with-live");
+      live.hidden = false;
+      liveTitle.textContent = [row.vendor, row.title].filter(Boolean).join(" · ") || "On Shopify";
+      livePhotos.innerHTML = images.map((image) => {
+        const disabled = swapping ? " disabled" : "";
+        return `<button type="button" data-media="${escapeHtml(image.id || "")}" title="Replace this photo"${disabled}><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt || "")}"></button>`;
+      }).join("");
+      paintAttach();
+    }
+
+    function paintLive() {
+      const ticket = ++liveTicket;
+      const productId = result ? swapProductId() : "";
+      if (!result || !productId) {
+        stage.classList.remove("with-live");
+        live.hidden = true;
+        livePhotos.innerHTML = "";
+        return;
+      }
+      const known = product && product.productId === productId
+        ? product
+        : (liveProduct && liveProduct.productId === productId ? liveProduct : null);
+      if (known) {
+        renderLive(known);
+        return;
+      }
+      stage.classList.add("with-live");
+      live.hidden = false;
+      liveTitle.textContent = "On Shopify";
+      livePhotos.innerHTML = "";
+      fetch("/api/pair/product?id=" + encodeURIComponent(productId)).then(async (response) => {
+        const body = await response.json();
+        if (ticket !== liveTicket) return;
+        if (!response.ok) {
+          livePhotos.innerHTML = "";
+          setStatus(body.error || "Those photos could not be loaded.", true);
+          return;
+        }
+        liveProduct = body.product;
+        renderLive(liveProduct);
+      }).catch(() => {
+        if (ticket !== liveTicket) return;
+        setStatus("Those photos could not be loaded.", true);
+      });
+    }
+
+    function rememberProduct(next) {
+      if (!next || !next.productId) return;
+      if (product && product.productId === next.productId) {
+        product = next;
+        paintProductImages();
+      }
+      if (shopifyPhotos.some((image) => image.productId === next.productId)) {
+        shopifyPhotos = shopifyPhotoRows(next);
+        photoProductName.textContent = [next.vendor, next.title].filter(Boolean).join(" · ");
+        paintPhotoProducts();
+      }
+      if (!swapProductId() || swapProductId() === next.productId) liveProduct = next;
+      paintLive();
+    }
+
+    async function reloadProduct(productId) {
+      if (!productId) return;
+      const response = await fetch("/api/pair/product?id=" + encodeURIComponent(productId));
+      const body = await response.json();
+      if (!response.ok) return;
+      rememberProduct(body.product);
+    }
+
+    function showResult(url) {
+      const clean = String(url).split("?")[0];
+      if (result) {
+        result.url = clean;
+        const match = results.find((item) => item.id === result.id);
+        if (match) match.url = clean;
+        else results = [result];
+      }
+      paintStage();
+    }
+
+    async function swapPhoto(mediaId) {
+      const productId = swapProductId();
+      if (!result || !productId || !mediaId || swapping) return;
+      swapping = true;
+      paintSlots();
+      paintEdits();
+      paintLive();
+      setStatus("Replacing that photo.");
+      try {
+        const response = await fetch("/api/pair/swap", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: result.id, productId, mediaId }),
+        });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error || "That photo was not replaced.");
+        if (body.product) rememberProduct(body.product);
+        if (body.adminUrl) {
+          adminLink.hidden = false;
+          adminLink.href = body.adminUrl;
+        }
+        setStatus(body.note || "The edit replaced that photo.");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+      swapping = false;
+      paintSlots();
+      paintEdits();
+      paintLive();
+    }
+
+    livePhotos.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-media]");
+      if (!button || button.disabled) return;
+      swapPhoto(button.dataset.media);
+    });
+
+    stage.addEventListener("click", (event) => {
+      const shot = event.target.closest("[data-result]");
+      if (shot) {
+        result = results[Number(shot.dataset.result)] || result;
+        paintStage();
+        paintSlots();
+      }
+      const image = event.target.closest("img");
+      if (!image) return;
+      openZoom(image.currentSrc || image.src);
+    });
+    zoom.addEventListener("click", closeZoom);
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (!document.querySelector("#crop").hidden) closeCrop();
+      else closeZoom();
+    });
+
+    const NECK = {
+      low: "a low neckline, sitting below the collarbone",
+      mid: "a mid neckline, sitting at the base of the neck",
+      high: "a high neckline, sitting up on the neck",
+    };
+    const BODY = {
+      slim: "a slim body, following the torso closely",
+      straight: "a straight body, maintaining consistent width",
+      wide: "a wide body, falling with extra room",
+      balloon: "a balloon body, full through the chest and narrowing toward the hem",
+      tapered: "a tapered body, narrowing toward the hem",
+      relaxed: "a relaxed body, falling loosely from the shoulder",
+    };
+    const TOP_HEM = {
+      cropped: "cropped above the waist",
+      waist: "at the waist",
+      break: "lightly resting over the waistband with a small natural break",
+      stack: "stacking over the waistband",
+    };
+    const RISE = {
+      low: "a low rise, sitting on the hips",
+      mid: "a mid rise, sitting near the natural waist",
+      high: "a high rise, sitting above the natural waist",
+    };
+    const LEG = {
+      slim: "a slim leg, following the leg closely",
+      straight: "a straight leg, maintaining consistent width",
+      wide: "a wide leg, falling with extra room",
+      balloon: "a balloon leg, full and rounded through the thigh and narrowing toward the hem",
+      tapered: "a tapered leg, narrowing toward the hem",
+      relaxed: "a relaxed leg, falling loosely from the hip",
+    };
+    const HEM = {
+      cropped: "cropped above the ankle",
+      ankle: "at the ankle",
+      break: "lightly resting against the shoe with a small natural break",
+      stack: "stacking over the shoes",
+    };
+    const CLOTH = {
+      soft: "The cloth is soft. It can fall smooth where it hangs, and creases may ease out.",
+      natural: "The cloth falls with ordinary folds. Do not steam it into a perfect pressed line.",
+      stiff: "The cloth is stiff. It keeps ridges, bends, and breaks, and it will not hang as a steamed, perfectly straight column. Do not press those bends out.",
+    };
+    const fitTextEl = document.querySelector("#fit-text");
+    const fitInclude = document.querySelector("#fit-include");
+    const fitOutput = document.querySelector("#fit-output");
+    const fitTops = document.querySelector("#fit-tops");
+    const fitBottoms = document.querySelector("#fit-bottoms");
+    const fitTopsPanel = document.querySelector("#fit-tops-panel");
+    const fitBottomsPanel = document.querySelector("#fit-bottoms-panel");
+    let fitKind = "";
+    let fitInserted = "";
+
+    function selectedFit(name) {
+      const input = document.querySelector(`input[name="${name}"]:checked`);
+      return input ? input.value : "";
+    }
+
+    function measure(id) {
+      const value = document.querySelector(id).value.trim();
+      if (!value) return "";
+      const number = Number(value);
+      if (!Number.isFinite(number) || number <= 0) return "";
+      return String(Math.round(number));
+    }
+
+    function topFitText() {
+      const parts = [
+        `The top has ${NECK[selectedFit("neck")] || NECK.mid} and ${BODY[selectedFit("body")] || BODY.straight}.`,
+        `The intended hem position is ${TOP_HEM[selectedFit("top-hem")] || TOP_HEM.break}.`,
+        CLOTH[selectedFit("top-cloth")] || CLOTH.stiff,
+      ];
+      const height = measure("#top-height");
+      const length = measure("#top-length");
+      if (height) parts.push(`The model is ${height} cm tall.`);
+      if (length) parts.push(`The top body length is ${length} cm.`);
+      parts.push("Maintain physically plausible garment proportions. Do not sacrifice garment length or construction to reveal the waistband. Crop the photograph just below the hem, without cropping the collar.");
+      return parts.join(" ");
+    }
+
+    function bottomFitText() {
+      const parts = [
+        `The pants have ${RISE[selectedFit("rise")] || RISE.mid} and ${LEG[selectedFit("leg")] || LEG.straight}.`,
+        `The intended hem position is ${HEM[selectedFit("hem")] || HEM.break}.`,
+        CLOTH[selectedFit("cloth")] || CLOTH.stiff,
+      ];
+      const height = measure("#fit-height");
+      const inseam = measure("#fit-inseam");
+      if (height) parts.push(`The model is ${height} cm tall.`);
+      if (inseam) parts.push(`The pants inseam is ${inseam} cm.`);
+      parts.push("Maintain physically plausible garment proportions. Do not sacrifice garment length or construction to reveal the shoes. Crop the photograph just below the belly button, without cropping any part of the shoes.");
+      return parts.join(" ");
+    }
+
+    function fitText() {
+      if (fitKind === "tops") return topFitText();
+      if (fitKind === "bottoms") return bottomFitText();
+      return "";
+    }
+
+    function chooseFit(kind) {
+      if (fitKind === kind) return;
+      fitKind = kind;
+      const tops = kind === "tops";
+      fitTops.setAttribute("aria-expanded", tops ? "true" : "false");
+      fitBottoms.setAttribute("aria-expanded", tops ? "false" : "true");
+      fitTopsPanel.hidden = !tops;
+      fitBottomsPanel.hidden = tops;
+      fitOutput.hidden = false;
+      paintFit();
+    }
+
+    function promptForModel() {
+      const base = prompt.value.trim();
+      if (!fitInclude.checked) return base;
+      const extra = fitText();
+      if (!extra || base.includes(extra)) return base;
+      return base ? `${base}\n\n${extra}` : extra;
+    }
+
+    function paintFit() {
+      fitTextEl.textContent = fitText();
+      make.disabled = !canMake();
+    }
+
+    document.querySelector(".fit").addEventListener("input", paintFit);
+    fitTops.addEventListener("click", () => chooseFit("tops"));
+    fitBottoms.addEventListener("click", () => chooseFit("bottoms"));
+    document.querySelector("#fit-add").addEventListener("click", () => {
+      const extra = fitText();
+      if (!extra) return;
+      let base = prompt.value;
+      if (base.includes(extra)) {
+        setStatus("Those fit instructions are already in the prompt.");
+        return;
+      }
+      if (fitInserted && base.includes(fitInserted)) base = base.replace(fitInserted, extra);
+      else base = base.trim() ? `${base.trim()}\n\n${extra}` : extra;
+      fitInserted = extra;
+      prompt.value = base;
+      prompt.dispatchEvent(new Event("input", { bubbles: true }));
+      setStatus("Fit instructions are in the prompt.");
+    });
+    document.querySelector("#fit-copy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(fitText());
+        setStatus("Fit instructions copied.");
+      } catch (error) {
+        setStatus("Those fit instructions could not be copied.", true);
+      }
+    });
+    paintFit();
+    paintSlots();
+
+    function payloadFor(item, role) {
+      const row = { source: item.source, role };
+      if (item.source === "shopify") {
+        row.productId = item.productId;
+        row.index = item.index;
+        row.url = item.full || item.preview;
+      } else if (item.source === "upload" || item.source === "find") {
+        row.id = item.id;
+      } else {
+        row.kind = item.kind;
+        row.id = item.id;
+      }
+      return row;
+    }
+
+    function imagePayload() {
+      const images = [];
+      slots.forEach((slot, index) => {
+        if (!slot) return;
+        images.push(payloadFor(slot, ROLE[index].id));
+      });
+      return images;
+    }
+
+    async function requestPair(images, text, chat, signal) {
+      const uploaded = images.some((image) => image.source === "upload");
+      let response;
+      if (uploaded) {
+        const form = new FormData();
+        form.append("prompt", text);
+        form.append("images", JSON.stringify(images));
+        form.append("chat", JSON.stringify(chat));
+        images.forEach((image) => {
+          if (image.source !== "upload") return;
+          const file = uploads.find((row) => row.id === image.id);
+          if (file) form.append(`file-${image.id}`, file.file, file.file.name || "photo.jpg");
+        });
+        response = await fetch("/api/pair", { method: "POST", body: form, signal });
+      } else {
+        response = await fetch("/api/pair", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ images, prompt: text, chat }),
+          signal,
+        });
+      }
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "That image was not made.");
+      return body;
+    }
+
+    function applyReturned(run, body) {
+      if (!body.chat) return null;
+      const chat = mergeChat(body.chat);
+      const index = chats.findIndex((item) => item.id === chat.id);
+      if (index >= 0) chats[index] = chat;
+      else chats.unshift(chat);
+      run.chatId = chat.id;
+      const shot = editsToResults(chat).find((item) => item.id === body.id) || null;
+      if (viewingRun(run)) {
+        freshChat = false;
+        chatId = chat.id;
+        currentChat = chat;
+        results = editsToResults(chat);
+        result = shot || results[results.length - 1] || null;
+        writeChatUrl();
+        paintStage();
+        paintSlots();
+      } else {
+        chat.unseen = true;
+        paintHistory();
+      }
+      return shot;
+    }
+
+    function galleryJobs() {
+      const images = (product && product.images) || [];
+      return images.map((image) => {
+        const item = productSource(image);
+        return { images: [payloadFor(item, "main")], item };
+      });
+    }
+
+    async function startRun(text, jobsOverride) {
+      const jobs = jobsOverride || (fixOn
+        ? thread.slice().map((item) => ({ images: [payloadFor(item, "main")], item }))
+        : [{ images: imagePayload(), item: slots[0] }]);
+      if (!jobs.length || jobs.some((job) => !job.images.length)) return;
+      if (!jobsOverride && !fixOn && !jobs[0].images.some((item) => item.role === "main")) return;
+      const galleryProduct = jobsOverride && product ? product.productId : "";
+      const sameProduct = !galleryProduct || !currentChat || !currentChat.productId || currentChat.productId === galleryProduct;
+      const base = chatPayload(jobs[0].item, text, { fresh: Boolean(jobsOverride) && !sameProduct });
+      const localKey = (sameProduct && !freshChat && /^[a-f0-9]{12}$/.test(chatId)) ? chatId : `new-${crypto.randomUUID().replaceAll("-", "").slice(0, 8)}`;
+      if ([...runs.values()].some((run) => run.key === localKey || run.chatId === localKey)) return;
+      if (localKey.startsWith("new-")) base.id = "";
+      const controller = new AbortController();
+      const run = {
+        key: localKey,
+        chatId: base.id || "",
+        controller,
+        name: draftName(),
+        vendor: base.vendor || "",
+        productType: base.productType || "",
+        season: base.season || "",
+        started: new Date().toISOString(),
+        view: {
+          prompt: prompt.value,
+          slots: slots.map((slot) => (slot ? { ...slot } : null)),
+          thread: thread.map((item) => ({ ...item })),
+          fixOn,
+          productId: (product && product.productId) || base.productId || "",
+        },
+      };
+      runs.set(localKey, run);
+      if (!sameProduct || !chatId || freshChat) {
+        if (!sameProduct) {
+          currentChat = null;
+          results = [];
+          batch = [];
+          result = null;
+          adminLink.hidden = true;
+        }
+        chatId = localKey;
+        freshChat = false;
+      }
+      paintHistory();
+      paintSlots();
+      const progress = jobsOverride ? "Gallery" : "Fixing";
+      if (viewingRun(run)) setStatus(jobs.length > 1 ? `${progress} 1 of ${jobs.length}.` : "Running.");
+      const made = [];
+      const errors = [];
+      let stopped = false;
+      for (let index = 0; index < jobs.length; index += 1) {
+        if (controller.signal.aborted) {
+          stopped = true;
+          break;
+        }
+        const job = jobs[index];
+        if (viewingRun(run) && jobs.length > 1) setStatus(`${progress} ${index + 1} of ${jobs.length}.`);
+        try {
+          const chat = chatForItem(base, job.item);
+          if (run.chatId) chat.id = run.chatId;
+          const body = await requestPair(job.images, text, chat, controller.signal);
+          const shot = applyReturned(run, body);
+          if (shot) made.push(shot);
+        } catch (error) {
+          if (error.name === "AbortError" || controller.signal.aborted) {
+            stopped = true;
+            break;
+          }
+          errors.push(`${(job.item && job.item.label) || "Photo"}: ${error.message}`);
+        }
+      }
+      runs.delete(localKey);
+      const stillViewing = chatId === localKey || chatId === run.chatId;
+      if (run.chatId && stillViewing) {
+        batch = made;
+        await markSeen(run.chatId);
+      } else if (run.chatId && errors.length) {
+        const missed = chats.find((item) => item.id === run.chatId);
+        if (missed) missed.notice = errors[errors.length - 1];
+      }
+      paintHistory();
+      paintSlots();
+      if (!stillViewing) return;
+      if (stopped) setStatus("Stopped.");
+      else if (!made.length && errors.length) setStatus(errors[0], true);
+      else if (errors.length) setStatus(`${made.length} ready. ${errors[0]}`, true);
+      else setStatus(made.length === 1 ? "The image is ready." : `${made.length} images are ready.`);
+    }
+
+    fixButton.addEventListener("click", () => setFix(!fixOn));
+
+    make.addEventListener("click", () => {
+      const running = currentRun();
+      if (running) {
+        running.controller.abort();
+        return;
+      }
+      const text = promptForModel();
+      if (!text) return;
+      startRun(text);
+    });
+
+    galleryButton.addEventListener("click", () => {
+      if (currentRun()) return;
+      const text = promptForModel();
+      const jobs = galleryJobs();
+      if (!text || !jobs.length) return;
+      startRun(text, jobs);
+    });
+
+    addButton.addEventListener("click", async () => {
+      const queue = shotsToAdd().slice().reverse().filter((item) => resultProductId(item));
+      if (!queue.length || saving) return;
+      saving = true;
+      paintSlots();
+      let saved = 0;
+      try {
+        for (let index = 0; index < queue.length; index += 1) {
+          setStatus(queue.length > 1 ? `Saving ${index + 1} of ${queue.length} on the product.` : "Saving it on the product.");
+          const response = await fetch("/api/pair/product", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: queue[index].id, productId: resultProductId(queue[index]) }),
+          });
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.error || "That photo was not added.");
+          saved += 1;
+          if (body.adminUrl) {
+            adminLink.hidden = false;
+            adminLink.href = body.adminUrl;
+          }
+        }
+        const ids = [...new Set(queue.map((item) => resultProductId(item)).filter(Boolean))];
+        for (const productId of ids) await reloadProduct(productId);
+        setStatus(saved > 1 ? `${saved} photos are on the product.` : "The photo is on the product.");
+      } catch (error) {
+        setStatus(saved ? `${saved} saved. ${error.message}` : error.message, true);
+      }
+      saving = false;
+      paintSlots();
+    });
+
+    const cropLayer = document.querySelector("#crop");
+    const cropStage = document.querySelector("#crop-stage");
+    const cropImage = document.querySelector("#crop-image");
+    const cropBox = document.querySelector("#crop-box");
+    let cropDraft = null;
+    let cropDrag = null;
+
+    function placeCropBox() {
+      if (cropLayer.hidden || !cropDraft) return;
+      const stageBox = cropStage.getBoundingClientRect();
+      const img = cropImage.getBoundingClientRect();
+      if (!img.width || !img.height) return;
+      cropBox.hidden = false;
+      cropBox.style.left = `${img.left - stageBox.left + cropDraft.x * img.width}px`;
+      cropBox.style.top = `${img.top - stageBox.top + cropDraft.y * img.height}px`;
+      cropBox.style.width = `${Math.max(8, cropDraft.w * img.width)}px`;
+      cropBox.style.height = `${Math.max(8, cropDraft.h * img.height)}px`;
+    }
+
+    function imageAspect() {
+      if (cropImage.naturalWidth && cropImage.naturalHeight) return cropImage.naturalWidth / cropImage.naturalHeight;
+      const rect = cropImage.getBoundingClientRect();
+      return rect.height ? rect.width / rect.height : 2 / 3;
+    }
+
+    function ratioBox(center, scale) {
+      const aspect = imageAspect();
+      const ratio = 2 / 3;
+      let height = 1;
+      let width = (ratio / aspect) * height;
+      if (width > 1) {
+        width = 1;
+        height = (width * aspect) / ratio;
+      }
+      const size = Math.min(1, Math.max(0.15, scale));
+      width *= size;
+      height *= size;
+      let x = center.x - width / 2;
+      let y = center.y - height / 2;
+      x = Math.min(Math.max(0, x), 1 - width);
+      y = Math.min(Math.max(0, y), 1 - height);
+      return { x, y, w: width, h: height };
+    }
+
+    function applyTwoThree(scale) {
+      const center = cropDraft
+        ? { x: cropDraft.x + cropDraft.w / 2, y: cropDraft.y + cropDraft.h / 2 }
+        : { x: 0.5, y: 0.5 };
+      const size = scale == null ? Number(document.querySelector("#crop-size").value) / 100 || 0.8 : scale;
+      cropDraft = ratioBox(center, size);
+      document.querySelector("#crop-size").value = String(Math.round(size * 100));
+      document.querySelector("#crop-ratio").classList.add("on");
+      placeCropBox();
+    }
+
+    function cropPoint(clientX, clientY) {
+      const img = cropImage.getBoundingClientRect();
+      return {
+        x: img.width ? (clientX - img.left) / img.width : 0,
+        y: img.height ? (clientY - img.top) / img.height : 0,
+      };
+    }
+
+    function resizeRatioFromCorner(handle, origin, point) {
+      const aspect = imageAspect() || 1;
+      const frac = (2 / 3) / aspect;
+      const left = handle.includes("w");
+      const top = handle.includes("n");
+      const anchorX = left ? origin.x + origin.w : origin.x;
+      const anchorY = top ? origin.y + origin.h : origin.y;
+      const spanX = Math.abs(point.x - anchorX);
+      const spanY = Math.abs(point.y - anchorY);
+      let w;
+      let h;
+      if (Math.abs(point.x - anchorX) >= Math.abs(point.y - anchorY)) {
+        w = Math.max(0.08, spanX);
+        h = w / frac;
+      } else {
+        h = Math.max(0.08, spanY);
+        w = h * frac;
+      }
+      const maxW = Math.max(0.08, left ? anchorX : 1 - anchorX);
+      const maxH = Math.max(0.08, top ? anchorY : 1 - anchorY);
+      const fit = Math.min(1, maxW / w, maxH / h);
+      w *= fit;
+      h *= fit;
+      const x = Math.max(0, Math.min(left ? anchorX - w : anchorX, 1 - w));
+      const y = Math.max(0, Math.min(top ? anchorY - h : anchorY, 1 - h));
+      return { x, y, w, h };
+    }
+
+    function openCrop() {
+      if (!result) return;
+      closeZoom();
+      cropDraft = null;
+      cropLayer.hidden = false;
+      const src = `/pair-full/${encodeURIComponent(result.id)}?v=${Date.now()}`;
+      const place = () => requestAnimationFrame(() => applyTwoThree(0.8));
+      cropImage.onload = place;
+      if (cropImage.getAttribute("src") === src && cropImage.complete) place();
+      else cropImage.src = src;
+    }
+
+    function closeCrop() {
+      cropLayer.hidden = true;
+      cropDraft = null;
+      cropDrag = null;
+    }
+
+    async function saveCrop(crop) {
+      const response = await fetch("/api/pair/crop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: result.id, crop }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "That crop did not save.");
+      result = { ...result, ...body };
+      showResult(body.url);
+      setStatus(crop ? "Crop saved." : "Crop cleared.");
+    }
+
+    cropBox.addEventListener("pointerdown", (event) => {
+      if (cropLayer.hidden || !cropDraft) return;
+      const handle = event.target.dataset.handle || "";
+      const corner = ["nw", "ne", "sw", "se"].includes(handle);
+      if (!corner && !event.target.closest("#crop-box")) return;
+      cropDrag = {
+        handle: corner ? handle : "move",
+        start: cropPoint(event.clientX, event.clientY),
+        origin: { ...cropDraft },
+      };
+      cropBox.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    cropBox.addEventListener("pointermove", (event) => {
+      if (!cropDrag || !cropDraft) return;
+      const point = cropPoint(event.clientX, event.clientY);
+      const dx = point.x - cropDrag.start.x;
+      const dy = point.y - cropDrag.start.y;
+      const origin = cropDrag.origin;
+      if (cropDrag.handle === "move") {
+        cropDraft = {
+          x: Math.min(Math.max(0, origin.x + dx), 1 - origin.w),
+          y: Math.min(Math.max(0, origin.y + dy), 1 - origin.h),
+          w: origin.w,
+          h: origin.h,
+        };
+        placeCropBox();
+        return;
+      }
+      cropDraft = resizeRatioFromCorner(cropDrag.handle, origin, point);
+      const full = ratioBox({ x: 0.5, y: 0.5 }, 1);
+      const scale = full.w ? Math.min(1, Math.max(0.15, cropDraft.w / full.w)) : 0.8;
+      document.querySelector("#crop-size").value = String(Math.round(scale * 100));
+      placeCropBox();
+    });
+    cropBox.addEventListener("pointerup", () => { cropDrag = null; });
+    cropBox.addEventListener("pointercancel", () => { cropDrag = null; });
+    window.addEventListener("resize", () => { if (!cropLayer.hidden) placeCropBox(); });
+    document.querySelector("#crop-ratio").addEventListener("click", () => applyTwoThree());
+    document.querySelector("#crop-size").addEventListener("input", () => {
+      const center = cropDraft
+        ? { x: cropDraft.x + cropDraft.w / 2, y: cropDraft.y + cropDraft.h / 2 }
+        : { x: 0.5, y: 0.5 };
+      cropDraft = ratioBox(center, Number(document.querySelector("#crop-size").value) / 100);
+      placeCropBox();
+    });
+    document.querySelector("#crop-cancel").addEventListener("click", closeCrop);
+    cropOpen.addEventListener("click", openCrop);
+    document.querySelector("#crop-apply").addEventListener("click", async () => {
+      if (!result || !cropDraft) return;
+      const button = document.querySelector("#crop-apply");
+      button.disabled = true;
+      button.textContent = "Saving";
+      const draft = { ...cropDraft };
+      closeCrop();
+      try {
+        await saveCrop(draft);
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+      button.disabled = false;
+      button.textContent = "Apply";
+    });
+    document.querySelector("#crop-clear").addEventListener("click", async () => {
+      if (!result) return;
+      closeCrop();
+      try {
+        await saveCrop(null);
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+    paintSlots();
+    const opened = new URLSearchParams(location.search);
+    const findId = opened.get("find") || "";
+    const openedChat = opened.get("chat") || "";
+    if (location.pathname === "/retouch") {
+      document.querySelector("h1").textContent = "Fix";
+      const lede = document.querySelector(".lede");
+      if (lede) lede.textContent = "One prompt, applied to each product photo you pick. Earlier chats open from the side.";
+      fixButton.hidden = true;
+      setFix(true);
+    } else {
+      document.querySelector(".fix-row").hidden = true;
+      if (/^[a-f0-9]{16}$/.test(findId)) {
+        active = 0;
+        assign({
+          source: "find",
+          id: findId,
+          preview: `/find-file/${findId}`,
+          full: `/find-file/${findId}?full=1`,
+          label: opened.get("name") || "Original photo",
+        });
+        history.replaceState(null, "", "/pair");
+      }
+    }
+    loadChats().then(() => {
+      if (/^[a-f0-9]{12}$/.test(openedChat) && !/^[a-f0-9]{16}$/.test(findId)) openChat(openedChat);
+    });
+  </script>
+</body>
+</html>

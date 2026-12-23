@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Normalize</title>
+  <style>
+    :root {
+      --bg: #101114;
+      --ink: #e8eaed;
+      --muted: #9aa0ab;
+      --line: #2c313a;
+      --card: #1a1d24;
+      --accent: #8eb4ff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: ui-sans-serif, system-ui, sans-serif; }
+    header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; padding: 22px 24px 8px; }
+    h1 { margin: 0; font-size: 28px; font-weight: 560; letter-spacing: -0.03em; }
+    header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+    button, select, input { font: inherit; color: var(--ink); background: #22262e; border: 1px solid var(--line); border-radius: 8px; }
+    button { padding: 8px 12px; cursor: pointer; }
+    button:hover { border-color: #465066; }
+    button.primary { background: #243044; border-color: #3d5278; }
+    button:disabled { opacity: 0.45; cursor: default; }
+    button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 24px 16px; }
+    .bar select, .bar input[type="text"], .bar input[type="number"] { padding: 8px 10px; }
+    .sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; padding: 0 24px 40px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; text-align: left; padding: 0; width: 100%; color: inherit; }
+    .card img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: contain; background: #0c0d10; }
+    .card div { padding: 8px 10px 10px; }
+    .card strong { display: block; font-size: 13px; font-weight: 600; }
+    .card span { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .card[aria-pressed="true"] { border-color: var(--accent); }
+    .pill { display: inline-block; margin-top: 6px; padding: 2px 6px; border-radius: 99px; background: #22262e; font-size: 11px; letter-spacing: 0.02em; }
+    .pill.approved { color: #7dcea0; }
+    .pill.manual_review, .pill.failed { color: #e6b3b3; }
+    .pill.skipped, .pill.queued { color: var(--muted); }
+    .status { display: flex; justify-content: space-between; gap: 18px; align-items: center; margin: 4px 24px 8px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+    .status h2 { margin: 0; font-size: 22px; font-weight: 560; letter-spacing: -0.03em; }
+    .kicker { margin: 0 0 4px; color: var(--accent); font-size: 12px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; }
+    .detail { margin: 6px 0 0; color: var(--muted); font-size: 14px; max-width: 62ch; }
+    .status-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+    .section-label { margin: 2px 24px 8px; color: var(--muted); font-size: 13px; font-weight: 650; }
+    details.waiting { margin: 4px 24px 28px; }
+    details.waiting summary { cursor: pointer; color: var(--ink); font-size: 14px; }
+    details.waiting .sheet { padding: 12px 0 0; }
+    .check { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+    .check input { width: auto; }
+    .batch-size { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+    .batch-size input { width: 72px; padding: 8px; }
+    .empty { color: var(--muted); padding: 12px 24px 40px; }
+    dialog { width: min(980px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: #16181d; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 0; }
+    #compare[open] { width: min(1180px, calc(100vw - 24px)); display: flex; flex-direction: column; }
+    #compare .dialog-body { overflow: auto; }
+    #compare .pair img { max-height: min(62vh, 760px); background: #f4f4f2; }
+    #compare .pair img.is-loading { opacity: 0; }
+    #compare .review-actions { position: sticky; bottom: 0; background: #16181d; align-items: center; }
+    #compare #publish { padding: 10px 16px; font-weight: 650; }
+    .review-spacer { flex: 1; }
+    .review-kicker { margin: 0 0 2px; color: var(--muted); font-size: 12px; }
+    .review-sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .review-meta { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+    #compare details { margin-top: 12px; }
+    #compare details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+    dialog::backdrop { background: rgba(0,0,0,.55); }
+    .dialog-head, .dialog-body, .dialog-actions { padding: 14px 16px; }
+    .dialog-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
+    .dialog-head h2 { margin: 0; font-size: 18px; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pair figure { margin: 0; }
+    .pair img { width: 100%; aspect-ratio: 3/4; object-fit: contain; background: #0c0d10; border-radius: 8px; }
+    .pair figcaption { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    dl { display: grid; grid-template-columns: 140px 1fr; gap: 4px 10px; margin: 14px 0; font-size: 13px; }
+    dt { color: var(--muted); }
+    dd { margin: 0; }
+    pre { white-space: pre-wrap; background: #101114; border-radius: 8px; padding: 10px; font-size: 12px; max-height: 180px; overflow: auto; }
+    .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); }
+    .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .settings label, .presets label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .settings input, .settings select, .presets input { padding: 8px; }
+    .presets { display: grid; gap: 8px; margin-top: 14px; }
+    .error { color: #e6b3b3; font-size: 13px; min-height: 1.2em; }
+    .success { color: #7dcea0; font-size: 14px; margin: 0; }
+    .success a { color: var(--accent); }
+    .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; max-height: 62vh; overflow: auto; }
+    .picks button { padding: 0; text-align: left; overflow: hidden; }
+    .picks img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: contain; background: #0c0d10; }
+    .picks span { display: block; padding: 6px 8px 8px; font-size: 12px; color: var(--muted); }
+    .picks button[aria-pressed="true"] { border-color: var(--accent); }
+    @media (max-width: 720px) {
+      .pair, .settings, .status { grid-template-columns: 1fr; }
+      .status, header { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Normalize</h1>
+      <p id="intro">Find a vendor, select the photos, then process the first batch. The next batch waits until this one is reviewed.</p>
+    </div>
+    <button id="open-settings" type="button">Settings</button>
+  </header>
+  <section id="batch-bar" class="status" hidden>
+    <div>
+      <p id="batch-kicker" class="kicker"></p>
+      <h2 id="batch-note"></h2>
+      <p id="batch-detail" class="detail"></p>
+    </div>
+    <div class="status-actions">
+      <button id="batch-review" type="button">Mark this batch reviewed</button>
+      <button id="batch-next" class="primary" type="button">Run next batch</button>
+    </div>
+  </section>
+  <div class="bar">
+    <input id="files" type="file" accept="image/*" multiple hidden>
+    <button id="upload" class="primary" type="button">Add photos</button>
+    <button id="clear-batches" type="button">Clear batches</button>
+    <input id="vendor-field" type="text" placeholder="Vendor on Shopify">
+    <input id="tag-field" type="text" placeholder="Tag">
+    <input id="type-field" type="text" placeholder="Product type">
+    <label class="check"><input id="in-stock" type="checkbox" checked> In stock only</label>
+    <button id="find-shopify" type="button">Find on Shopify</button>
+    <input id="title-field" type="text" placeholder="Title">
+    <select id="batch-preset"><option value="">Preset: automatic</option></select>
+    <select id="filter-composition"><option value="">All compositions</option></select>
+    <select id="filter-vendor"><option value="">All vendors</option></select>
+    <select id="filter-tag"><option value="">All tags</option></select>
+    <select id="filter-type"><option value="">All product types</option></select>
+    <select id="filter-status"><option value="">All statuses</option></select>
+    <input id="filter-reason" type="text" placeholder="Exception">
+  </div>
+  <p id="note" class="empty" hidden></p>
+  <p id="current-label" class="section-label" hidden></p>
+  <div id="sheet" class="sheet"></div>
+  <details id="waiting" class="waiting" hidden>
+    <summary id="waiting-label"></summary>
+    <div id="waiting-sheet" class="sheet"></div>
+  </details>
+
+  <dialog id="compare">
+    <div class="dialog-head">
+      <div>
+        <p id="compare-count" class="review-kicker"></p>
+        <h2 id="compare-title">Photo</h2>
+        <p id="compare-sub" class="review-sub"></p>
+      </div>
+      <div class="status-actions">
+        <button id="compare-prev" type="button">Previous</button>
+        <button id="compare-next" type="button">Next</button>
+        <button id="close-compare" type="button">Close</button>
+      </div>
+    </div>
+    <div class="dialog-body">
+      <div class="pair">
+        <figure><img id="original" alt="Original"><figcaption>Original</figcaption></figure>
+        <figure><img id="output" alt="Normalized"><figcaption>Normalized</figcaption></figure>
+      </div>
+      <p id="compare-meta" class="review-meta"></p>
+      <p id="compare-error" class="error"></p>
+      <p id="compare-shopify" class="success" hidden></p>
+      <details>
+        <summary>Details</summary>
+        <dl id="facts"></dl>
+        <pre id="directive"></pre>
+      </details>
+    </div>
+    <div class="dialog-actions review-actions">
+      <button id="reject" type="button">Reject</button>
+      <select id="reprocess-preset" aria-label="Reprocess preset"></select>
+      <button id="reprocess" type="button">Reprocess</button>
+      <button id="approve" type="button">Approve only</button>
+      <span class="review-spacer"></span>
+      <button id="publish" class="primary" type="button">Approve and replace</button>
+    </div>
+  </dialog>
+
+  <dialog id="shopify">
+    <div class="dialog-head">
+      <h2 id="shopify-title">Shopify</h2>
+      <button id="close-shopify" type="button">Close</button>
+    </div>
+    <div class="dialog-body">
+      <p id="shopify-note" class="empty"></p>
+      <div id="shopify-sheet" class="picks"></div>
+      <p id="shopify-error" class="error"></p>
+    </div>
+    <div class="dialog-actions">
+      <button id="shopify-all" type="button">Select all</button>
+      <label class="batch-size">Batch size <input id="batch-size" type="number" min="1" max="200" value="12"></label>
+      <button id="add-shopify" class="primary" type="button" disabled>Process first batch</button>
+    </div>
+  </dialog>
+
+  <dialog id="settings">
+    <form id="settings-form">
+      <div class="dialog-head">
+        <h2>Settings</h2>
+        <button id="close-settings" type="button">Close</button>
+      </div>
+      <div class="dialog-body">
+        <div class="settings">
+          <label>Vision model<input name="vision_model"></label>
+          <label>Editing model<input name="edit_model"></label>
+          <label>QA model<input name="qa_model"></label>
+          <label>Canvas width<input name="canvas_width" type="number" min="400" max="4000"></label>
+          <label>Canvas height<input name="canvas_height" type="number" min="400" max="4000"></label>
+          <label>Output
+            <select name="output_format"><option value="webp">WebP</option><option value="jpeg">JPEG</option></select>
+          </label>
+          <label>Background
+            <select name="background_policy">
+              <option value="preserve_original">Preserve original</option>
+              <option value="neutral">Neutral color</option>
+              <option value="match_reference">Match reference</option>
+              <option value="auto">Auto from the source</option>
+            </select>
+          </label>
+          <label>Neutral color<input name="neutral_color"></label>
+          <label>Maximum upscale<input name="max_upscale" type="number" min="1" max="4" step="0.1"></label>
+          <label>Confidence<input name="confidence_threshold" type="number" min="0.3" max="0.99" step="0.01"></label>
+          <label>Scale tolerance<input name="scale_tolerance" type="number" min="0.005" max="0.2" step="0.005"></label>
+          <label>Anchor tolerance<input name="anchor_tolerance" type="number" min="0.005" max="0.2" step="0.005"></label>
+          <label>Concurrency<input name="concurrency" type="number" min="1" max="8"></label>
+          <label>Generative fallback<select name="generative_enabled"><option value="true">On</option><option value="false">Off</option></select></label>
+          <label>Automatic approval<select name="auto_approve"><option value="true">On</option><option value="false">Off</option></select></label>
+        </div>
+        <div id="preset-fields" class="presets"></div>
+        <p id="settings-error" class="error"></p>
+      </div>
+      <div class="dialog-actions">
+        <button class="primary" type="submit">Save settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const sheet = document.querySelector("#sheet");
+    const note = document.querySelector("#note");
+    let jobs = [];
+    let settings = null;
+    let selected = "";
+    let currentRun = null;
+
+    const labels = {
+      pending: "Pending",
+      queued: "Waiting",
+      analyzing: "Analyzing",
+      processing: "Processing",
+      qa_review: "QA review",
+      approved: "Approved",
+      manual_review: "Manual review",
+      failed: "Failed",
+      skipped: "Skipped"
+    };
+
+    function qs(id) { return document.querySelector(id); }
+
+    function adminUrl(productId) {
+      const numeric = String(productId || "").split("/").pop();
+      const store = window.__tetherAdminStore || "";
+      return (/^\d+$/.test(numeric) && store) ? ("https://admin.shopify.com/store/" + store + "/products/" + numeric) : "";
+    }
+
+    function options(select, values) {
+      const current = select.value;
+      select.innerHTML = "";
+      values.forEach((value) => {
+        const option = document.createElement("option");
+        const id = typeof value === "string" ? value : String(value.id);
+        option.value = id;
+        option.textContent = typeof value === "string" ? value : value.label;
+        select.append(option);
+      });
+      if ([...select.options].some((option) => option.value === current)) select.value = current;
+    }
+
+    function fillPresets() {
+      const presets = Object.values(settings.presets || {});
+      options(qs("#batch-preset"), [{id: "", label: "Preset: automatic"}, ...presets.map((preset) => ({id: preset.id, label: preset.label}))]);
+      options(qs("#reprocess-preset"), presets.map((preset) => ({id: preset.id, label: preset.label})));
+      const box = qs("#preset-fields");
+      box.innerHTML = "";
+      presets.forEach((preset) => {
+        const label = document.createElement("label");
+        const name = preset.fit === "width" ? "target_width_fraction" : preset.fit === "max_dimension" ? "target_fraction" : preset.fit === "height" ? "target_height_fraction" : "";
+        label.textContent = preset.label;
+        if (!name) {
+          const span = document.createElement("span");
+          span.textContent = "Framing kept";
+          label.append(span);
+        } else {
+          const input = document.createElement("input");
+          input.type = "number";
+          input.min = "0.35";
+          input.max = "0.95";
+          input.step = "0.01";
+          input.dataset.preset = preset.id;
+          input.dataset.field = name;
+          input.value = preset[name];
+          label.append(input);
+        }
+        box.append(label);
+      });
+    }
+
+    function fillSettings() {
+      const form = qs("#settings-form");
+      form.vision_model.value = settings.vision_model;
+      form.edit_model.value = settings.edit_model;
+      form.qa_model.value = settings.qa_model;
+      form.canvas_width.value = settings.canvas.width;
+      form.canvas_height.value = settings.canvas.height;
+      form.output_format.value = settings.output_format;
+      form.background_policy.value = settings.background_policy;
+      form.neutral_color.value = settings.neutral_color;
+      form.max_upscale.value = settings.max_upscale;
+      form.confidence_threshold.value = settings.confidence_threshold;
+      form.scale_tolerance.value = settings.qa.scale_tolerance;
+      form.anchor_tolerance.value = settings.qa.anchor_tolerance;
+      form.concurrency.value = settings.concurrency;
+      form.generative_enabled.value = String(settings.generative_enabled);
+      form.auto_approve.value = String(settings.auto_approve);
+      fillPresets();
+    }
+
+    function card(job) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "card";
+      button.dataset.id = job.id;
+      button.setAttribute("aria-pressed", job.id === selected ? "true" : "false");
+      const image = document.createElement("img");
+      const version = job.updated_at || job.created_at || "";
+      image.src = (job.output_url || job.original_url) + "?v=" + encodeURIComponent(version);
+      image.alt = job.summary || job.filename || "Photo";
+      const copy = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = job.filename || "Photo";
+      const summary = document.createElement("span");
+      summary.textContent = [job.summary || job.vendor || "", job.tag || ""].filter(Boolean).join(" · ");
+      const pill = document.createElement("span");
+      pill.className = "pill " + (job.state || "");
+      pill.textContent = labels[job.state] || job.state;
+      copy.append(title, summary, pill);
+      button.append(image, copy);
+      button.addEventListener("click", () => openJob(job.id));
+      return button;
+    }
+
+    function previewCard(image, label) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "card";
+      const imageEl = document.createElement("img");
+      imageEl.src = image.preview || image.url || "";
+      imageEl.alt = image.title || image.filename || "Photo";
+      const copy = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = image.filename || image.title || "Photo";
+      const summary = document.createElement("span");
+      summary.textContent = image.title || image.vendor || "";
+      const pill = document.createElement("span");
+      pill.className = "pill";
+      pill.textContent = label;
+      copy.append(title, summary, pill);
+      button.append(imageEl, copy);
+      return button;
+    }
+
+    function showStarting(chosen) {
+      const size = Number(qs("#batch-size").value) || chosen.length;
+      const firstCount = Math.min(size, chosen.length);
+      const first = chosen.slice(0, firstCount);
+      const rest = chosen.slice(firstCount);
+      if (qs("#compare").open) qs("#compare").close();
+      if (qs("#shopify").open) qs("#shopify").close();
+      qs("#intro").hidden = true;
+      const bar = qs("#batch-bar");
+      bar.hidden = false;
+      qs("#batch-kicker").textContent = "Starting";
+      qs("#batch-note").textContent = "First batch is starting";
+      qs("#batch-detail").textContent = "Pulling in " + first.length + (first.length === 1 ? " photo" : " photos") + ". " + (rest.length ? rest.length + " more wait until this batch is reviewed." : "They will show here, then processing starts.");
+      qs("#batch-review").disabled = true;
+      qs("#batch-next").disabled = true;
+      const label = qs("#current-label");
+      label.hidden = false;
+      label.textContent = "Batch 1 · starting · " + first.length + (first.length === 1 ? " photo" : " photos");
+      note.hidden = true;
+      sheet.innerHTML = "";
+      first.forEach((image) => sheet.append(previewCard(image, "Starting")));
+      const box = qs("#waiting");
+      const waitingSheet = qs("#waiting-sheet");
+      waitingSheet.innerHTML = "";
+      box.hidden = rest.length === 0;
+      qs("#waiting-label").textContent = rest.length + (rest.length === 1 ? " photo is" : " photos are") + " waiting for a later batch";
+      rest.forEach((image) => waitingSheet.append(previewCard(image, "Waiting")));
+    }
+
+    function render() {
+      const run = currentRun;
+      const current = [];
+      const earlier = [];
+      const waiting = [];
+      jobs.forEach((job) => {
+        const inBatch = run && job.run_id === run.id && Number(job.batch_number) === Number(run.batch_number);
+        if (job.state === "queued") waiting.push(job);
+        else if (inBatch) current.push(job);
+        else earlier.push(job);
+      });
+      const main = current.concat(earlier);
+      renderRows(sheet, main);
+      const label = qs("#current-label");
+      label.hidden = current.length === 0;
+      if (current.length) {
+        const word = run.running ? "processing" : run.reviewed ? "reviewed" : "finished";
+        label.textContent = "Batch " + run.batch_number + " · " + word + " · " + current.length + (current.length === 1 ? " photo" : " photos");
+      }
+      note.hidden = main.length !== 0 || waiting.length !== 0;
+      note.textContent = "No photos in this filter yet.";
+      const box = qs("#waiting");
+      const waitingSheet = qs("#waiting-sheet");
+      box.hidden = waiting.length === 0;
+      qs("#waiting-label").textContent = waiting.length + (waiting.length === 1 ? " photo is" : " photos are") + " waiting for a later batch";
+      renderRows(waitingSheet, waiting);
+    }
+
+    function renderRows(root, list) {
+      const nodes = [...root.children];
+      const same = nodes.length === list.length && list.every((job, index) => nodes[index].dataset.id === job.id);
+      if (same) {
+        list.forEach((job, index) => {
+          const button = nodes[index];
+          button.setAttribute("aria-pressed", job.id === selected ? "true" : "false");
+          const pill = button.querySelector(".pill");
+          if (!pill) return;
+          pill.className = "pill " + (job.state || "");
+          pill.textContent = labels[job.state] || job.state;
+        });
+        return;
+      }
+      root.replaceChildren(...list.map((job) => card(job)));
+    }
+
+    function markSelected() {
+      document.querySelectorAll("#sheet .card, #waiting-sheet .card").forEach((button) => {
+        button.setAttribute("aria-pressed", button.dataset.id === selected ? "true" : "false");
+      });
+    }
+
+    function reviewList() {
+      const job = jobs.find((item) => item.id === selected);
+      return orderForReview(scopedJobs(job));
+    }
+
+    function scopedJobs(job) {
+      if (!job) return jobs.filter((item) => item.state !== "queued");
+      const batchNo = Number(job.batch_number) || 0;
+      if (job.run_id && batchNo) {
+        const sameBatch = jobs.filter((item) => item.state !== "queued" && item.run_id === job.run_id && Number(item.batch_number) === batchNo);
+        if (sameBatch.some((item) => item.id === job.id)) return sameBatch;
+      }
+      if (job.product_id) {
+        const sameProduct = jobs.filter((item) => item.state !== "queued" && item.product_id === job.product_id);
+        if (sameProduct.length) return sameProduct;
+      }
+      return [job];
+    }
+
+    function orderForReview(list) {
+      const first = new Map();
+      list.forEach((job, index) => {
+        const key = job.product_id || job.id;
+        if (!first.has(key)) first.set(key, index);
+      });
+      return [...list].sort((a, b) => {
+        const byProduct = first.get(a.product_id || a.id) - first.get(b.product_id || b.id);
+        if (byProduct) return byProduct;
+        const byIndex = (Number(a.image_index) || 0) - (Number(b.image_index) || 0);
+        if (byIndex) return byIndex;
+        return String(a.id).localeCompare(String(b.id));
+      });
+    }
+
+    function onProduct(job) {
+      return String(job.product_id || "").startsWith("gid://shopify/Product/");
+    }
+
+    function replaced(job) {
+      return job.shopify_status === "replaced" || job.shopify_status === "added";
+    }
+
+    function hasOutput(job) {
+      return Boolean(job.output_url || job.output_file);
+    }
+
+    function needsWork(job) {
+      if (!job || job.state === "queued" || job.state === "skipped" || job.state === "failed") return false;
+      if (replaced(job)) return false;
+      if (!hasOutput(job)) return false;
+      if (!onProduct(job)) return job.state !== "approved";
+      return true;
+    }
+
+    function primaryAction(job) {
+      if (!hasOutput(job)) return {label: "Still processing", disabled: true, kind: "wait"};
+      if (job.state !== "approved") return {label: onProduct(job) ? "Approve and replace" : "Approve", disabled: false, kind: onProduct(job) ? "both" : "approve"};
+      if (onProduct(job)) return {label: "Replace on Shopify", disabled: false, kind: "replace"};
+      return {label: "Next photo", disabled: false, kind: "next"};
+    }
+
+    function withOutput(delta) {
+      const list = reviewList();
+      const index = list.findIndex((job) => job.id === selected);
+      const step = delta > 0 ? 1 : -1;
+      for (let cursor = index + step; cursor >= 0 && cursor < list.length; cursor += step) {
+        if (hasOutput(list[cursor])) return list[cursor];
+      }
+      return null;
+    }
+
+    function neighbor(delta) {
+      const list = reviewList();
+      const index = list.findIndex((job) => job.id === selected);
+      return list[index + delta] || null;
+    }
+
+    function nextNeeding(afterId) {
+      const list = reviewList();
+      const index = list.findIndex((job) => job.id === afterId);
+      const current = list[index];
+      if (!current || !current.product_id) return null;
+      return list.slice(index + 1).find((job) => job.product_id === current.product_id && needsWork(job)) || null;
+    }
+
+    let imageToken = 0;
+    function setImage(img, src) {
+      if ((img.getAttribute("src") || "") === src && !img.classList.contains("is-loading")) return;
+      const token = String(++imageToken);
+      img.dataset.token = token;
+      img.classList.add("is-loading");
+      const done = () => {
+        if (img.dataset.token === token) img.classList.remove("is-loading");
+      };
+      img.onload = done;
+      img.onerror = done;
+      img.setAttribute("src", src);
+      if (img.complete && img.naturalWidth) done();
+    }
+
+    function openJob(id) {
+      const job = jobs.find((item) => item.id === id);
+      if (!job) return;
+      const changed = selected !== id;
+      selected = id;
+      const wasOpen = qs("#compare").open;
+      markSelected();
+      const list = reviewList();
+      const index = list.findIndex((item) => item.id === job.id);
+      const left = list.filter(needsWork).length;
+      const place = job.image_count > 1 ? "Photo " + job.image_index + " of " + job.image_count : "";
+      qs("#compare-count").textContent = (index + 1) + " of " + list.length + (place ? " · " + place : "") + (left ? " · " + left + " left" : " · done");
+      qs("#compare-title").textContent = job.title || job.filename || "Photo";
+      qs("#compare-sub").textContent = [job.filename && job.filename !== job.title ? job.filename : "", job.vendor || ""].filter(Boolean).join(" · ");
+      qs("#compare-prev").disabled = !withOutput(-1);
+      qs("#compare-next").disabled = !withOutput(1);
+      setImage(qs("#original"), job.original_url || "");
+      setImage(qs("#output"), job.output_url ? job.output_url + "?v=" + encodeURIComponent(job.updated_at || "") : job.original_url || "");
+      const qa = job.qa || {};
+      const measured = qa.measurements || {};
+      const facts = [
+        ["State", labels[job.state] || job.state],
+        ["Composition", (job.classification || {}).composition || ""],
+        ["Preset", job.preset_label || job.preset || ""],
+        ["Tag", job.tag || (job.tags || []).join(", ")],
+        ["Method", job.method || ""],
+        ["Scale", measured.height_fraction || measured.width_fraction ? Math.round(((qa.measured_fraction || 0) * 1000)) / 10 + "%" : ""],
+        ["Target", qa.target_fraction ? Math.round(qa.target_fraction * 1000) / 10 + "%" : ""],
+        ["QA", qa.passed ? "Passed" : (qa.reasons || []).join(", ")],
+        ["Reasons", (job.reasons || []).join(", ")]
+      ];
+      const factsList = qs("#facts");
+      factsList.innerHTML = "";
+      facts.forEach(([name, value]) => {
+        const term = document.createElement("dt");
+        term.textContent = name;
+        const detail = document.createElement("dd");
+        detail.textContent = value || "—";
+        factsList.append(term, detail);
+      });
+      qs("#directive").textContent = JSON.stringify(job.directive || {}, null, 2);
+      const qaLine = qa.passed ? "QA passed" : ((qa.reasons || []).join(", ") || "");
+      qs("#compare-meta").textContent = [labels[job.state] || job.state, job.preset_label || job.preset || "", qaLine].filter(Boolean).join(" · ");
+      qs("#compare-error").textContent = uploadError.get(job.id) || job.error || "";
+      const shop = qs("#compare-shopify");
+      const busyNote = uploadNote.get(job.id) || "";
+      shop.replaceChildren();
+      if (busyNote) {
+        shop.hidden = false;
+        shop.textContent = busyNote;
+      } else if (job.shopify_status === "replaced" || job.shopify_status === "added") {
+        shop.hidden = false;
+        shop.append((job.shopify_status === "replaced" ? "Replaced on Shopify. " : "Added on Shopify. "));
+        const href = job.shopify_url || adminUrl(job.product_id);
+        if (href) {
+          const link = document.createElement("a");
+          link.href = href;
+          link.target = "_blank";
+          link.rel = "noreferrer";
+          link.textContent = "Open in admin";
+          shop.append(link);
+        }
+      } else {
+        shop.hidden = true;
+      }
+      const action = primaryAction(job);
+      const busy = uploading.has(job.id);
+      const publish = qs("#publish");
+      publish.textContent = busy ? (uploadNote.get(job.id) || "Replacing on Shopify…") : action.label;
+      const presetPick = qs("#reprocess-preset");
+      if (changed && [...presetPick.options].some((option) => option.value === job.preset)) presetPick.value = job.preset;
+      publish.disabled = action.disabled || busy;
+      qs("#approve").disabled = busy || job.state === "approved" || !hasOutput(job);
+      if (!wasOpen) qs("#compare").showModal();
+    }
+
+    function stepReview(delta) {
+      const job = withOutput(delta);
+      if (job) openJob(job.id);
+    }
+
+    let loadToken = 0;
+    async function load() {
+      const token = ++loadToken;
+      const params = new URLSearchParams({
+        composition: qs("#filter-composition").value,
+        vendor: qs("#filter-vendor").value,
+        tag: qs("#filter-tag").value,
+        product_type: qs("#filter-type").value,
+        status: qs("#filter-status").value,
+        reason: qs("#filter-reason").value
+      });
+      const response = await fetch("/api/normalize?" + params);
+      const payload = await response.json();
+      if (token !== loadToken) return;
+      jobs = payload.jobs || [];
+      if (startingBatch) return;
+      if (!settings) {
+        settings = payload.settings;
+        fillSettings();
+      } else {
+        settings = payload.settings;
+      }
+      options(qs("#filter-composition"), ["", ...(payload.compositions || [])].filter((item, index) => index === 0 || item).map((item, index) => index === 0 ? {id: "", label: "All compositions"} : {id: item, label: item}));
+      options(qs("#filter-vendor"), [{id: "", label: "All vendors"}, ...(payload.vendors || []).map((vendor) => ({id: vendor, label: vendor}))]);
+      options(qs("#filter-tag"), [{id: "", label: "All tags"}, ...(payload.tags || []).map((tag) => ({id: tag, label: tag}))]);
+      options(qs("#filter-type"), [{id: "", label: "All product types"}, ...(payload.product_types || []).map((kind) => ({id: kind, label: kind}))]);
+      renderBatch(payload.runs);
+      options(qs("#filter-status"), [{id: "", label: "All statuses"}, ...(payload.statuses || []).map((status) => ({id: status, label: labels[status] || status}))]);
+      render();
+      if (selected && qs("#compare").open) openJob(selected);
+    }
+
+    async function send(url, body) {
+      const response = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "That did not work.");
+      return payload;
+    }
+
+    let startingBatch = false;
+    const uploading = new Set();
+    const uploadNote = new Map();
+    const uploadError = new Map();
+    const uploadQueue = [];
+    let uploadPumpRunning = false;
+    let shopifyImages = [];
+    const shopifyChosen = new Set();
+
+    function shopifyKey(image) {
+      return image.productId + ":" + image.index;
+    }
+
+    function shopifyCount() {
+      const count = shopifyChosen.size;
+      const size = Number(qs("#batch-size").value) || 0;
+      const first = !size || size >= count ? count : size;
+      const button = qs("#add-shopify");
+      button.disabled = count === 0;
+      if (!count) button.textContent = "Process first batch";
+      else if (first === count) button.textContent = "Process " + count + (count === 1 ? " photo" : " photos");
+      else button.textContent = "Process first " + first + " of " + count;
+      const all = qs("#shopify-all");
+      if (all) all.textContent = shopifyImages.length && count === shopifyImages.length ? "Clear" : "Select all";
+    }
+
+    function renderShopify() {
+      const box = qs("#shopify-sheet");
+      box.innerHTML = "";
+      shopifyImages.forEach((image) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        const key = shopifyKey(image);
+        button.setAttribute("aria-pressed", shopifyChosen.has(key) ? "true" : "false");
+        const imageEl = document.createElement("img");
+        imageEl.src = image.preview || image.url;
+        imageEl.alt = image.title || image.filename || "Photo";
+        const caption = document.createElement("span");
+        const place = image.count > 1 ? image.index + "/" + image.count : "";
+        caption.textContent = [image.title, place].filter(Boolean).join(" · ");
+        button.append(imageEl, caption);
+        button.addEventListener("click", () => {
+          if (shopifyChosen.has(key)) shopifyChosen.delete(key);
+          else shopifyChosen.add(key);
+          button.setAttribute("aria-pressed", shopifyChosen.has(key) ? "true" : "false");
+          shopifyCount();
+        });
+        box.append(button);
+      });
+      shopifyCount();
+    }
+
+    function renderBatch(runs) {
+      const run = (runs || []).find((item) => item.waiting > 0 || !item.reviewed);
+      currentRun = run || null;
+      const bar = qs("#batch-bar");
+      qs("#intro").hidden = Boolean(run);
+      if (!run) {
+        bar.hidden = true;
+        return;
+      }
+      bar.hidden = false;
+      bar.dataset.run = run.id;
+      const review = qs("#batch-review");
+      const next = qs("#batch-next");
+      const nextCount = Math.min(run.batch_size || run.current_count || run.waiting, run.waiting);
+      review.disabled = run.running > 0 || run.reviewed;
+      next.disabled = !run.reviewed || !run.waiting;
+      review.classList.toggle("primary", !review.disabled);
+      next.classList.toggle("primary", !next.disabled);
+      review.textContent = run.reviewed ? "Reviewed" : "Mark this batch reviewed";
+      next.textContent = run.waiting ? "Run next batch · " + nextCount + (nextCount === 1 ? " photo" : " photos") : "Run next batch";
+      const place = "Batch " + run.batch_number + " of " + run.batch_count;
+      if (run.running) {
+        qs("#batch-kicker").textContent = "Running";
+        qs("#batch-note").textContent = place + " is processing";
+        qs("#batch-detail").textContent = run.running + " of " + run.current_count + " photos are still running. The next batch stays waiting until this one is reviewed.";
+      } else if (!run.reviewed) {
+        qs("#batch-kicker").textContent = "Nothing is running";
+        qs("#batch-note").textContent = place + " is finished";
+        qs("#batch-detail").textContent = "The " + run.current_count + " photos below are this batch. Mark it reviewed, then run the next " + nextCount + ".";
+      } else if (run.waiting) {
+        qs("#batch-kicker").textContent = "Nothing is running";
+        qs("#batch-note").textContent = place + " is reviewed";
+        qs("#batch-detail").textContent = run.waiting + " photos are still waiting. Nothing starts until you run the next batch.";
+      } else {
+        qs("#batch-kicker").textContent = "Done";
+        qs("#batch-note").textContent = place + " is reviewed";
+        qs("#batch-detail").textContent = "Nothing is waiting.";
+      }
+    }
+
+    async function findShopify() {
+      const query = qs("#vendor-field").value.trim();
+      const tag = qs("#tag-field").value.trim();
+      const productType = qs("#type-field").value.trim();
+      qs("#shopify-error").textContent = "";
+      qs("#shopify-note").textContent = "Looking through Shopify…";
+      qs("#shopify-sheet").innerHTML = "";
+      shopifyImages = [];
+      shopifyChosen.clear();
+      shopifyCount();
+      if (!qs("#shopify").open) qs("#shopify").showModal();
+      const inStock = qs("#in-stock").checked;
+      const response = await fetch("/api/normalize/shopify?" + new URLSearchParams({q: query, tag, product_type: productType, in_stock: inStock ? "1" : "0"}));
+      const payload = await response.json().catch(() => ({}));
+      if (qs("#vendor-field").value.trim() !== query || qs("#tag-field").value.trim() !== tag || qs("#type-field").value.trim() !== productType || qs("#in-stock").checked !== inStock) return;
+      if (!response.ok) {
+        qs("#shopify-note").textContent = "";
+        qs("#shopify-error").textContent = payload.error || "Shopify search failed.";
+        return;
+      }
+      shopifyImages = payload.images || [];
+      const vendors = (payload.vendors || []).join(", ");
+      const bits = [];
+      const narrowed = [tag ? "tagged " + tag : "", productType ? productType : ""].filter(Boolean).join(", ");
+      if (!shopifyImages.length) bits.push(narrowed ? "No photos for that search." : "No photos for that vendor.");
+      else bits.push(shopifyImages.length + (shopifyImages.length === 1 ? " photo" : " photos") + (vendors ? " from " + vendors : "") + (narrowed ? ", " + narrowed : "") + (inStock ? ", in stock" : "") + ". Select them, set the batch size, then process the first batch.");
+      if (payload.truncated) bits.push("There are more products than this list shows.");
+      qs("#shopify-note").textContent = bits.join(" ");
+      renderShopify();
+    }
+
+    async function addShopify() {
+      const chosen = shopifyImages.filter((image) => shopifyChosen.has(shopifyKey(image)));
+      if (!chosen.length) return;
+      qs("#add-shopify").disabled = true;
+      qs("#shopify-error").textContent = "";
+      startingBatch = true;
+      showStarting(chosen);
+      try {
+        await send("/api/normalize", {
+          items: chosen.map((image) => ({
+            url: image.url,
+            title: image.title,
+            vendor: image.vendor,
+            product_type: image.productType,
+            product_id: image.productId,
+            image_index: image.index,
+            image_count: image.count,
+            media_id: image.mediaId || "",
+            tag: qs("#tag-field").value.trim(),
+            tags: image.tags || []
+          })),
+          metadata: {
+            preset: qs("#batch-preset").value,
+            tag: qs("#tag-field").value.trim(),
+            batch_size: Number(qs("#batch-size").value) || 0
+          }
+        });
+        startingBatch = false;
+        await load();
+      } catch (error) {
+        startingBatch = false;
+        await load();
+        note.hidden = false;
+        note.textContent = error.message;
+        const detail = qs("#batch-detail");
+        if (detail) detail.textContent = error.message;
+      }
+    }
+
+    qs("#find-shopify").addEventListener("click", findShopify);
+    ["#vendor-field", "#tag-field", "#type-field"].forEach((id) => qs(id).addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        findShopify();
+      }
+    }));
+    qs("#close-shopify").addEventListener("click", () => qs("#shopify").close());
+    qs("#shopify-all").addEventListener("click", () => {
+      const allOn = shopifyImages.length > 0 && shopifyChosen.size === shopifyImages.length;
+      shopifyChosen.clear();
+      if (!allOn) shopifyImages.forEach((image) => shopifyChosen.add(shopifyKey(image)));
+      renderShopify();
+    });
+    qs("#add-shopify").addEventListener("click", addShopify);
+    qs("#batch-size").addEventListener("input", shopifyCount);
+
+    qs("#upload").addEventListener("click", () => qs("#files").click());
+    qs("#files").addEventListener("change", async () => {
+      const data = new FormData();
+      [...qs("#files").files].forEach((file) => data.append("file", file));
+      data.append("metadata", JSON.stringify({
+        vendor: qs("#vendor-field").value,
+        title: qs("#title-field").value,
+        product_type: qs("#type-field").value,
+        tag: qs("#tag-field").value,
+        preset: qs("#batch-preset").value,
+        batch_size: Number(qs("#batch-size").value) || 0
+      }));
+      qs("#files").value = "";
+      const response = await fetch("/api/normalize", {method: "POST", body: data});
+      const payload = await response.json();
+      if (!response.ok) {
+        note.hidden = false;
+        note.textContent = payload.error || "Those photos were not added.";
+        return;
+      }
+      await load();
+    });
+
+    ["#filter-composition", "#filter-vendor", "#filter-tag", "#filter-type", "#filter-status"].forEach((id) => qs(id).addEventListener("change", load));
+    qs("#filter-reason").addEventListener("change", load);
+
+    qs("#open-settings").addEventListener("click", () => { fillSettings(); qs("#settings").showModal(); });
+    qs("#close-settings").addEventListener("click", () => qs("#settings").close());
+    qs("#close-compare").addEventListener("click", () => { selected = ""; qs("#compare").close(); render(); });
+
+    qs("#settings-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const next = structuredClone(settings);
+      next.vision_model = form.vision_model.value.trim();
+      next.edit_model = form.edit_model.value.trim();
+      next.qa_model = form.qa_model.value.trim();
+      next.canvas = {width: Number(form.canvas_width.value), height: Number(form.canvas_height.value)};
+      next.output_format = form.output_format.value;
+      next.background_policy = form.background_policy.value;
+      next.neutral_color = form.neutral_color.value.trim();
+      next.max_upscale = Number(form.max_upscale.value);
+      next.confidence_threshold = Number(form.confidence_threshold.value);
+      next.qa.scale_tolerance = Number(form.scale_tolerance.value);
+      next.qa.anchor_tolerance = Number(form.anchor_tolerance.value);
+      next.concurrency = Number(form.concurrency.value);
+      next.generative_enabled = form.generative_enabled.value === "true";
+      next.auto_approve = form.auto_approve.value === "true";
+      form.querySelectorAll("[data-preset]").forEach((input) => {
+        next.presets[input.dataset.preset][input.dataset.field] = Number(input.value);
+      });
+      try {
+        settings = await send("/api/normalize/settings", {settings: next});
+        qs("#settings-error").textContent = "";
+        qs("#settings").close();
+        fillPresets();
+      } catch (error) {
+        qs("#settings-error").textContent = error.message;
+      }
+    });
+
+    async function act(url, body) {
+      qs("#compare-error").textContent = "";
+      try {
+        await send(url, body);
+        await load();
+      } catch (error) {
+        qs("#compare-error").textContent = error.message;
+      }
+    }
+    async function batchAct(action) {
+      try {
+        await send("/api/normalize/batch", {action, run_id: qs("#batch-bar").dataset.run || ""});
+        await load();
+      } catch (error) {
+        qs("#batch-detail").textContent = error.message;
+      }
+    }
+    qs("#batch-review").addEventListener("click", () => batchAct("review"));
+    qs("#batch-next").addEventListener("click", () => batchAct("next"));
+    async function clearBatches() {
+      if (!window.confirm("Clear every batch? The queue will be empty so you can select a new set.")) return;
+      try {
+        await send("/api/normalize/batch", {action: "clear"});
+        selected = "";
+        if (qs("#compare").open) qs("#compare").close();
+        await load();
+      } catch (error) {
+        note.hidden = false;
+        note.textContent = error.message;
+      }
+    }
+    qs("#clear-batches").addEventListener("click", clearBatches);
+
+    qs("#approve").addEventListener("click", () => act("/api/normalize/decision", {id: selected, decision: "approve"}));
+    qs("#reject").addEventListener("click", () => act("/api/normalize/decision", {id: selected, decision: "reject"}));
+    qs("#reprocess").addEventListener("click", () => act("/api/normalize/reprocess", {id: selected, preset: qs("#reprocess-preset").value}));
+    qs("#compare-prev").addEventListener("click", () => stepReview(-1));
+    qs("#compare-next").addEventListener("click", () => stepReview(1));
+    qs("#compare").addEventListener("keydown", (event) => {
+      const tag = event.target.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        stepReview(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        stepReview(1);
+      }
+    });
+    function enqueueUpload(jobId, kind) {
+      if (uploading.has(jobId)) return;
+      uploading.add(jobId);
+      uploadError.delete(jobId);
+      uploadNote.set(jobId, kind === "replace" ? "Replacing on Shopify…" : "Approving…");
+      uploadQueue.push({jobId, kind});
+      if (selected === jobId && qs("#compare").open) openJob(jobId);
+      pumpUploads();
+    }
+
+    async function pumpUploads() {
+      if (uploadPumpRunning) return;
+      uploadPumpRunning = true;
+      try {
+        while (uploadQueue.length) {
+          const item = uploadQueue.shift();
+          try {
+            if (item.kind === "both" || item.kind === "approve") {
+              uploadNote.set(item.jobId, "Approving…");
+              if (selected === item.jobId && qs("#compare").open) openJob(item.jobId);
+              await send("/api/normalize/decision", {id: item.jobId, decision: "approve"});
+            }
+            if (item.kind === "both" || item.kind === "replace") {
+              uploadNote.set(item.jobId, "Replacing on Shopify…");
+              if (selected === item.jobId && qs("#compare").open) openJob(item.jobId);
+              await send("/api/normalize/publish", {id: item.jobId});
+            }
+            uploadNote.delete(item.jobId);
+          } catch (error) {
+            uploadNote.delete(item.jobId);
+            uploadError.set(item.jobId, error.message);
+          }
+          uploading.delete(item.jobId);
+          await load();
+          if (uploadError.has(item.jobId) || selected !== item.jobId || !qs("#compare").open) continue;
+          const job = jobs.find((row) => row.id === item.jobId);
+          const upcoming = nextNeeding(item.jobId);
+          if (upcoming && job && upcoming.product_id === job.product_id) openJob(upcoming.id);
+        }
+      } finally {
+        uploadPumpRunning = false;
+        if (uploadQueue.length) pumpUploads();
+      }
+    }
+
+    qs("#publish").addEventListener("click", () => {
+      const job = jobs.find((item) => item.id === selected);
+      if (!job || uploading.has(job.id)) return;
+      const action = primaryAction(job);
+      if (action.disabled) return;
+      if (action.kind === "next") {
+        const upcoming = nextNeeding(job.id) || neighbor(1);
+        if (upcoming) openJob(upcoming.id);
+        return;
+      }
+      enqueueUpload(job.id, action.kind);
+    });
+
+    fetch("/api/status").then((res) => res.json()).then((status) => {
+      window.__tetherAdminStore = status.adminStore || "";
+    }).catch(() => {});
+    load();
+    setInterval(() => {
+      if (startingBatch) return;
+      if (jobs.some((job) => ["pending", "analyzing", "processing", "qa_review"].includes(job.state))) load();
+    }, 1500);
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Core operator path (python3 server.py + unittest suite) uses the stdlib.
+# System packages still required: ImageMagick (`magick`), and for camera tether: gphoto2.
+#
+# Optional extras (Search/Find worker and GTK folder picker) — install only if needed:
+# numpy
+# onnxruntime
+# torch
+# transformers
+# Pillow
+# PyGObject

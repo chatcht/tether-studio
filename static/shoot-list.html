@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>shoot list</title>
+  <style>
+    :root {
+      --bg: #efece6;
+      --ink: #1c1915;
+      --muted: #6d665c;
+      --line: #d7d0c4;
+      --paper: #f7f4ee;
+      --human: #8c3b2a;
+      --human-bg: #f3e4df;
+      --flat: #245743;
+      --flat-bg: #e3eee8;
+      --unclear: #6a5420;
+      --unclear-bg: #f3ead4;
+      --danger: #8c3b2a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    button, input, label, select { font-family: ui-sans-serif, system-ui, sans-serif; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-end;
+      padding: 28px 32px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      font-size: 34px;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      margin: 0 0 6px;
+    }
+    .lede { margin: 0; max-width: 46rem; color: var(--muted); font-size: 17px; line-height: 1.4; }
+    .catalog {
+      text-align: right;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .catalog strong {
+      display: block;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--ink);
+    }
+    main {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: calc(100vh - 108px);
+    }
+    aside {
+      border-right: 1px solid var(--line);
+      padding: 22px 22px 40px;
+      position: sticky;
+      top: 0;
+      align-self: start;
+      max-height: 100vh;
+      overflow: auto;
+    }
+    .section-label {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    .section-label .count {
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--ink);
+    }
+    .filter-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 0 0 22px;
+      max-height: 280px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+    .check {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+    .check input { margin-top: 2px; accent-color: var(--ink); flex-shrink: 0; }
+    .check .n {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 12px;
+      padding-left: 8px;
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    select {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    button {
+      background: var(--ink);
+      color: var(--paper);
+      border: 0;
+      padding: 11px 16px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    button:disabled { opacity: 0.45; cursor: default; }
+    .hint {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .filter-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 18px; }
+    section.board { padding: 22px 28px 48px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    article.card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      min-width: 0;
+      grid-column: span 2;
+    }
+    article.card.compact {
+      grid-column: span 1;
+    }
+    article.card.compact h3 { font-size: 16px; }
+    article.card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: contain;
+      background: #fff;
+    }
+    .card-body { padding: 10px 12px 14px; }
+    .remove {
+      margin-top: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .qty {
+      display: inline-block;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      margin-bottom: 8px;
+      background: var(--flat-bg);
+      color: var(--flat);
+    }
+    .pill {
+      display: inline-block;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      margin: 0 0 8px 4px;
+      background: var(--unclear-bg);
+      color: var(--unclear);
+    }
+    .card h3 { font-size: 18px; font-weight: 500; margin: 0 0 2px; line-height: 1.2; }
+    .meta, .tags {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .tags { margin-top: 8px; }
+    a { color: inherit; }
+    .empty {
+      font-size: 18px;
+      color: var(--muted);
+      padding: 24px 0;
+    }
+    @media (max-width: 860px) {
+      header { flex-direction: column; align-items: flex-start; padding: 20px; }
+      .catalog { text-align: left; }
+      main { grid-template-columns: 1fr; }
+      aside { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>shoot list</h1>
+      <p class="lede">products with stock and no photos, plus saved flats that still have stock. Flats keep their current photo. Products with no photo are just the name and stock.</p>
+    </div>
+    <div class="catalog">
+      Showing
+      <strong id="count">—</strong>
+      <span id="total-note"></span>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <p class="section-label">Sort</p>
+      <label class="field">Inventory
+        <select id="sort">
+          <option value="desc" selected>High to low</option>
+          <option value="asc">Low to high</option>
+        </select>
+      </label>
+
+      <p class="section-label">Vendors <span class="count" id="vendor-count"></span></p>
+      <div class="filter-actions">
+        <button type="button" class="secondary" id="clear-vendors">Clear vendors</button>
+      </div>
+      <div id="vendors" class="filter-list"></div>
+
+      <p class="section-label">Tags <span class="count" id="tag-count"></span></p>
+      <div class="filter-actions">
+        <button type="button" class="secondary" id="clear-tags">Clear tags</button>
+      </div>
+      <div id="tags" class="filter-list"></div>
+
+      <p class="hint" style="margin-top:8px">Empty filters show the whole list. A product stays only when it has every selected tag. Accessories, socks, and shoes stay here only when they have no photo. Remove hides a product from this list.</p>
+      <p class="hint" style="margin-top:18px"><button id="refresh" type="button" class="secondary">Reload from Shopify</button></p>
+    </aside>
+    <section class="board" id="board">
+      <p class="empty" id="empty">Loading the shoot list.</p>
+      <div class="grid" id="grid" hidden></div>
+    </section>
+  </main>
+  <script>
+    const state = {
+      products: [],
+      vendors: [],
+      tags: [],
+      selectedVendors: new Set(),
+      selectedTags: new Set(),
+      sort: "desc",
+    };
+
+    const countEl = document.querySelector("#count");
+    const totalNote = document.querySelector("#total-note");
+    const empty = document.querySelector("#empty");
+    const grid = document.querySelector("#grid");
+    const vendorsEl = document.querySelector("#vendors");
+    const tagsEl = document.querySelector("#tags");
+    const vendorCountEl = document.querySelector("#vendor-count");
+    const tagCountEl = document.querySelector("#tag-count");
+    const sortEl = document.querySelector("#sort");
+    const refreshBtn = document.querySelector("#refresh");
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function countsBy(keyFn) {
+      const map = new Map();
+      for (const product of state.products) {
+        for (const key of keyFn(product)) {
+          map.set(key, (map.get(key) || 0) + 1);
+        }
+      }
+      return map;
+    }
+
+    function filtered() {
+      let rows = state.products.slice();
+      if (state.selectedVendors.size) {
+        rows = rows.filter((p) => state.selectedVendors.has(p.vendor));
+      }
+      if (state.selectedTags.size) {
+        rows = rows.filter((p) => {
+          const tags = new Set(p.tags || []);
+          return [...state.selectedTags].every((tag) => tags.has(tag));
+        });
+      }
+      rows.sort((a, b) => {
+        const diff = (a.inventory || 0) - (b.inventory || 0);
+        if (diff !== 0) return state.sort === "asc" ? diff : -diff;
+        return `${a.vendor} ${a.title}`.localeCompare(`${b.vendor} ${b.title}`);
+      });
+      return rows;
+    }
+
+    function renderFilters() {
+      const vendorCounts = countsBy((p) => [p.vendor]);
+      const tagCounts = countsBy((p) => p.tags || []);
+      vendorsEl.innerHTML = state.vendors.map((vendor) => `
+        <label class="check">
+          <input type="checkbox" data-vendor="${escapeHtml(vendor)}" ${state.selectedVendors.has(vendor) ? "checked" : ""}>
+          <span>${escapeHtml(vendor)}</span>
+          <span class="n">${vendorCounts.get(vendor) || 0}</span>
+        </label>
+      `).join("") || `<p class="hint">No vendors.</p>`;
+      tagsEl.innerHTML = state.tags.map((tag) => `
+        <label class="check">
+          <input type="checkbox" data-tag="${escapeHtml(tag)}" ${state.selectedTags.has(tag) ? "checked" : ""}>
+          <span>${escapeHtml(tag)}</span>
+          <span class="n">${tagCounts.get(tag) || 0}</span>
+        </label>
+      `).join("") || `<p class="hint">No tags.</p>`;
+      vendorCountEl.textContent = state.selectedVendors.size
+        ? `(${state.selectedVendors.size} selected)`
+        : `(${state.vendors.length})`;
+      tagCountEl.textContent = state.selectedTags.size
+        ? `(${state.selectedTags.size} selected)`
+        : `(${state.tags.length})`;
+
+      vendorsEl.querySelectorAll("input[data-vendor]").forEach((input) => {
+        input.addEventListener("change", () => {
+          if (input.checked) state.selectedVendors.add(input.dataset.vendor);
+          else state.selectedVendors.delete(input.dataset.vendor);
+          render();
+        });
+      });
+      tagsEl.querySelectorAll("input[data-tag]").forEach((input) => {
+        input.addEventListener("change", () => {
+          if (input.checked) state.selectedTags.add(input.dataset.tag);
+          else state.selectedTags.delete(input.dataset.tag);
+          render();
+        });
+      });
+    }
+
+    function render() {
+      const rows = filtered();
+      countEl.textContent = String(rows.length);
+      totalNote.textContent = rows.length === state.products.length
+        ? "in shoot list"
+        : `of ${state.products.length}`;
+      renderFilters();
+      if (!rows.length) {
+        empty.hidden = false;
+        empty.textContent = state.products.length
+          ? "No products match these filters."
+          : "No in-stock products on the shoot list.";
+        grid.hidden = true;
+        grid.innerHTML = "";
+        return;
+      }
+      empty.hidden = true;
+      grid.hidden = false;
+      grid.innerHTML = rows.map((product) => {
+        const tags = (product.tags || []);
+        const tagLine = tags.length ? tags.join(" · ") : "Untagged";
+        const photo = product.preview
+          ? `<img src="${escapeHtml(product.preview)}" alt="">`
+          : "";
+        return `
+          <article class="card${product.preview ? "" : " compact"}">
+            ${photo}
+            <div class="card-body">
+              <span class="qty">${product.inventory} in stock</span>
+              ${product.reason === "flat" ? `<span class="pill">Flat</span>` : ""}
+              ${product.status === "DRAFT" ? `<span class="pill">Draft</span>` : ""}
+              <h3><a href="${escapeHtml(product.adminUrl)}" target="_blank" rel="noreferrer">${escapeHtml(product.title)}</a></h3>
+              <div class="meta">${escapeHtml(product.vendor)}</div>
+              <div class="tags">${escapeHtml(tagLine)}</div>
+              <button type="button" class="secondary remove" data-id="${escapeHtml(product.id)}">Remove</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+      grid.querySelectorAll(".remove").forEach((button) => {
+        button.addEventListener("click", () => {
+          removeProduct(button.dataset.id).catch((err) => {
+            empty.hidden = false;
+            empty.textContent = err.message;
+          });
+        });
+      });
+    }
+
+    async function removeProduct(id) {
+      const res = await fetch("/api/shoot-list/remove", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: id }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Could not remove that product");
+      state.products = state.products.filter((product) => product.id !== id);
+      state.vendors = [...new Set(state.products.map((product) => product.vendor))].sort((a, b) => a.localeCompare(b));
+      state.tags = [...new Set(state.products.flatMap((product) => product.tags || []))].sort((a, b) => a.localeCompare(b));
+      state.selectedVendors = new Set([...state.selectedVendors].filter((vendor) => state.vendors.includes(vendor)));
+      state.selectedTags = new Set([...state.selectedTags].filter((tag) => state.tags.includes(tag)));
+      render();
+    }
+
+    async function loadList(refresh) {
+      empty.hidden = false;
+      empty.textContent = refresh ? "Reloading shoot list from Shopify." : "Loading the shoot list.";
+      grid.hidden = true;
+      const res = await fetch(`/api/shoot-list${refresh ? "?refresh=1" : ""}`);
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Shoot list failed");
+      state.products = (body.products || []).filter((product) => (product.inventory || 0) > 0);
+      state.vendors = body.vendors || [];
+      state.tags = body.tags || [];
+      state.selectedVendors = new Set([...state.selectedVendors].filter((v) => state.vendors.includes(v)));
+      state.selectedTags = new Set([...state.selectedTags].filter((t) => state.tags.includes(t)));
+      render();
+    }
+
+    sortEl.addEventListener("change", () => {
+      state.sort = sortEl.value === "asc" ? "asc" : "desc";
+      render();
+    });
+    document.querySelector("#clear-vendors").addEventListener("click", () => {
+      state.selectedVendors.clear();
+      render();
+    });
+    document.querySelector("#clear-tags").addEventListener("click", () => {
+      state.selectedTags.clear();
+      render();
+    });
+    refreshBtn.addEventListener("click", async () => {
+      refreshBtn.disabled = true;
+      try {
+        await loadList(true);
+      } catch (err) {
+        empty.hidden = false;
+        empty.textContent = err.message;
+        grid.hidden = true;
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    });
+
+    loadList(false).catch((err) => {
+      empty.textContent = err.message;
+    });
+  </script>
+</body>
+</html>

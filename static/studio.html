@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studio</title>
+  <style>
+    :root {
+      --bg: #efece6;
+      --ink: #1c1915;
+      --muted: #6d665c;
+      --line: #d7d0c4;
+      --paper: #f7f4ee;
+      --danger: #8c3b2a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    button, select, textarea, input, label { font-family: ui-sans-serif, system-ui, sans-serif; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-end;
+      padding: 28px 32px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 { font-size: 34px; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 6px; }
+    .lede { margin: 0; max-width: 40rem; color: var(--muted); font-size: 17px; line-height: 1.4; }
+    .shell {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: calc(100vh - 118px);
+    }
+    aside {
+      border-right: 1px solid var(--line);
+      padding: 18px 14px 28px;
+    }
+    aside h2, .pane h2 {
+      margin: 0 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    button.new, button.send, a.download {
+      background: var(--ink);
+      color: var(--paper);
+      border: 0;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    button.new { width: 100%; margin-bottom: 14px; }
+    button:disabled, a.download[hidden] { opacity: 0.45; cursor: default; }
+    #history { display: flex; flex-direction: column; gap: 6px; }
+    .chat-link {
+      text-align: left;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid transparent;
+      padding: 8px;
+      cursor: pointer;
+    }
+    .chat-link.on { border-color: var(--line); background: var(--paper); }
+    .chat-link strong { display: block; font-size: 13px; }
+    .chat-link span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .work { padding: 18px 24px 32px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .pick {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+    .suggest { position: relative; }
+    .hits {
+      position: absolute;
+      z-index: 6;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      background: #fff;
+      border: 1px solid var(--line);
+      max-height: 420px;
+      overflow: auto;
+      box-shadow: 0 8px 24px rgba(28, 25, 21, 0.12);
+    }
+    select, textarea, input[type="text"], input[type="search"] {
+      width: 100%;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    .note { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
+    .product-line { margin: 8px 0 0; font-size: 15px; }
+    .product-photos { display: flex; gap: 8px; margin-top: 8px; }
+    .product-photos img { width: 64px; height: 80px; object-fit: contain; background: #fff; border: 1px solid var(--line); }
+    .hits[hidden] { display: none; }
+    .hits button { width: 100%; text-align: left; background: #fff; border: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; cursor: pointer; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+    .hits img, .hits .thumb { width: 72px; height: 96px; object-fit: contain; background: var(--paper); flex: 0 0 auto; display: block; }
+    .hits span { min-width: 0; }
+    .columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+      min-height: 0;
+    }
+    .pane { background: var(--paper); border: 1px solid var(--line); padding: 14px; min-width: 0; }
+    #thread { display: flex; flex-direction: column; gap: 12px; max-height: 42vh; overflow: auto; margin-bottom: 12px; }
+    .bubble { font-size: 16px; line-height: 1.4; }
+    .bubble.user { color: var(--ink); }
+    .bubble.assistant { color: var(--muted); }
+    .bubble .who { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
+    .brief { margin-top: 6px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; }
+    form.prompt { display: flex; flex-direction: column; gap: 8px; }
+    textarea { min-height: 110px; resize: vertical; }
+    .row { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    #status { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; color: var(--muted); }
+    #status.bad { color: var(--danger); }
+    .stage {
+      min-height: 360px;
+      background: #fff;
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      margin-bottom: 10px;
+    }
+    .stage img { width: 100%; max-height: 68vh; object-fit: contain; }
+    .stage p { color: var(--muted); margin: 24px; }
+    .strip { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; }
+    .strip button { padding: 0; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+    .strip button.on { border-color: var(--ink); }
+    .strip img { width: 64px; height: 80px; object-fit: contain; display: block; }
+    @media (max-width: 960px) {
+      header { flex-direction: column; align-items: flex-start; padding: 20px; }
+      .shell, .pick, .columns { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Studio</h1>
+      <p class="lede">Pick a Shopify product. A text model directs the image work, and the image model makes the picture.</p>
+    </div>
+  </header>
+  <div class="shell">
+    <aside>
+      <h2>Chats</h2>
+      <button type="button" class="new" id="new-chat">New</button>
+      <div id="history"></div>
+    </aside>
+    <div class="work">
+      <div class="pick">
+        <div class="field">Product
+          <div class="suggest">
+            <input id="product-q" type="search" placeholder="Title, brand, or SKU" autocomplete="off">
+            <ul class="hits" id="hits" hidden></ul>
+          </div>
+          <div class="product-line" id="product-line">No product yet.</div>
+          <div class="product-photos" id="product-photos"></div>
+        </div>
+        <label class="field">Text model
+          <select id="text-model"></select>
+          <p class="note" id="text-note"></p>
+        </label>
+        <label class="field">Image model
+          <select id="image-model"></select>
+          <p class="note" id="image-note"></p>
+        </label>
+      </div>
+      <div class="columns">
+        <section class="pane">
+          <h2>Prompt</h2>
+          <div id="thread"></div>
+          <form class="prompt" id="prompt-form">
+            <textarea id="prompt" placeholder="Tell the director what to make or change."></textarea>
+            <div class="row">
+              <p id="status"></p>
+              <button class="send" type="submit" id="send">Send</button>
+            </div>
+          </form>
+        </section>
+        <section class="pane">
+          <h2>Image</h2>
+          <div class="stage" id="stage"><p>The picture lands here.</p></div>
+          <a class="download" id="download" hidden download>Download</a>
+          <div class="strip" id="strip"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <script>
+    const historyEl = document.querySelector("#history");
+    const threadEl = document.querySelector("#thread");
+    const stageEl = document.querySelector("#stage");
+    const stripEl = document.querySelector("#strip");
+    const downloadEl = document.querySelector("#download");
+    const statusEl = document.querySelector("#status");
+    const promptEl = document.querySelector("#prompt");
+    const sendEl = document.querySelector("#send");
+    const textSelect = document.querySelector("#text-model");
+    const imageSelect = document.querySelector("#image-model");
+    const textNote = document.querySelector("#text-note");
+    const imageNote = document.querySelector("#image-note");
+    const productLine = document.querySelector("#product-line");
+    const productPhotos = document.querySelector("#product-photos");
+    const hitsEl = document.querySelector("#hits");
+    let textModels = [];
+    let imageModels = [];
+    let sessions = [];
+    let current = null;
+    let product = null;
+    let shownImage = "";
+    let searchTimer = 0;
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function setStatus(text, bad) {
+      statusEl.textContent = text || "";
+      statusEl.classList.toggle("bad", Boolean(bad));
+    }
+
+    function fillModels() {
+      textSelect.innerHTML = textModels.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("");
+      imageSelect.innerHTML = imageModels.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("");
+      showModelNotes();
+    }
+
+    function showModelNotes() {
+      const text = textModels.find((item) => item.id === textSelect.value);
+      const image = imageModels.find((item) => item.id === imageSelect.value);
+      textNote.textContent = text ? text.note : "";
+      imageNote.textContent = image ? image.note : "";
+    }
+
+    function paintHistory() {
+      historyEl.innerHTML = sessions.map((item) => `
+        <button type="button" class="chat-link ${current && current.id === item.id ? "on" : ""}" data-id="${escapeHtml(item.id)}">
+          <strong>${escapeHtml(item.title || "New chat")}</strong>
+          <span>${escapeHtml([item.vendor, item.productTitle].filter(Boolean).join(" · ") || "No product")}</span>
+        </button>`).join("");
+      historyEl.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => openSession(button.dataset.id));
+      });
+    }
+
+    function imagesIn(session) {
+      return (session && session.messages ? session.messages : []).filter((message) => message.imageUrl);
+    }
+
+    function showImage(url, name) {
+      shownImage = url || "";
+      if (!url) {
+        stageEl.innerHTML = "<p>The picture lands here.</p>";
+        downloadEl.hidden = true;
+        return;
+      }
+      stageEl.innerHTML = `<img src="${escapeHtml(url)}" alt="">`;
+      downloadEl.hidden = false;
+      downloadEl.href = url;
+      downloadEl.download = name || "tether-studio.jpg";
+      stripEl.querySelectorAll("button").forEach((button) => {
+        button.classList.toggle("on", button.dataset.url === url);
+      });
+    }
+
+    function paintOutput() {
+      const images = imagesIn(current);
+      stripEl.innerHTML = images.map((message) => `
+        <button type="button" data-url="${escapeHtml(message.imageUrl)}" class="${message.imageUrl === shownImage ? "on" : ""}">
+          <img src="${escapeHtml(message.imageUrl)}" alt="">
+        </button>`).join("");
+      stripEl.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => showImage(button.dataset.url, downloadName()));
+      });
+      const latest = images.length ? images[images.length - 1].imageUrl : "";
+      if (!shownImage || !images.some((message) => message.imageUrl === shownImage)) showImage(latest, downloadName());
+    }
+
+    function downloadName() {
+      const vendor = (product && product.vendor) || (current && current.vendor) || "tether-studio";
+      const title = (product && product.title) || (current && current.productTitle) || "studio";
+      return `${vendor}-${title}`.replace(/[\\/:*?"<>|]+/g, "").trim().slice(0, 80) + ".jpg";
+    }
+
+    function paintThread() {
+      const messages = current && current.messages ? current.messages : [];
+      if (!messages.length) {
+        threadEl.innerHTML = `<p class="bubble assistant">Ask for a picture, or for a change to one this chat already made.</p>`;
+        return;
+      }
+      threadEl.innerHTML = messages.map((message) => `
+        <div class="bubble ${message.role === "user" ? "user" : "assistant"}">
+          <div class="who">${message.role === "user" ? "You" : "Director"}</div>
+          <div>${escapeHtml(message.text)}</div>
+          ${message.brief ? `<div class="brief">${escapeHtml(message.brief)}</div>` : ""}
+        </div>`).join("");
+      threadEl.scrollTop = threadEl.scrollHeight;
+    }
+
+    function paintProduct() {
+      if (!product) {
+        productLine.textContent = "No product yet.";
+        productPhotos.innerHTML = "";
+        return;
+      }
+      const sku = product.sku ? ` · ${product.sku}` : "";
+      productLine.textContent = `${product.vendor} · ${product.title}${sku}`;
+      productPhotos.innerHTML = (product.images || []).map((image) => `<img src="${escapeHtml(image.url)}" alt="">`).join("");
+    }
+
+    function applySession(session) {
+      current = session;
+      if (session) {
+        textSelect.value = session.textModel || textSelect.value;
+        imageSelect.value = session.imageModel || imageSelect.value;
+        showModelNotes();
+        if (session.productId) {
+          product = {
+            productId: session.productId,
+            title: session.productTitle,
+            vendor: session.vendor,
+            sku: session.sku,
+            images: product && product.productId === session.productId ? product.images : [],
+          };
+          if (!product.images.length) loadProduct(session.productId, session.sku, false);
+        }
+      }
+      paintHistory();
+      paintThread();
+      paintProduct();
+      paintOutput();
+    }
+
+    async function openSession(id) {
+      setStatus("");
+      const response = await fetch(`/api/studio/session?id=${encodeURIComponent(id)}`);
+      const body = await response.json();
+      if (!response.ok) {
+        setStatus(body.error || "That chat could not be opened.", true);
+        return;
+      }
+      shownImage = "";
+      applySession(body.session);
+    }
+
+    function blankChat() {
+      current = null;
+      shownImage = "";
+      promptEl.value = "";
+      setStatus("");
+      paintHistory();
+      paintThread();
+      paintOutput();
+    }
+
+    async function loadProduct(productId, sku, replaceImages) {
+      const response = await fetch(`/api/studio/product?id=${encodeURIComponent(productId)}`);
+      const body = await response.json();
+      if (!response.ok) {
+        setStatus(body.error || "That product could not be read.", true);
+        return;
+      }
+      const next = body.product;
+      next.sku = sku || "";
+      if (!replaceImages && product && product.productId === productId && product.images && product.images.length) {
+        next.images = product.images;
+      }
+      product = next;
+      paintProduct();
+    }
+
+    async function searchProducts() {
+      const query = document.querySelector("#product-q").value.trim();
+      if (query.length < 2) {
+        hitsEl.hidden = true;
+        hitsEl.innerHTML = "";
+        return;
+      }
+      const response = await fetch(`/api/tether/products?q=${encodeURIComponent(query)}`);
+      const body = await response.json();
+      if (!response.ok) {
+        hitsEl.hidden = false;
+        hitsEl.innerHTML = `<li><button type="button">${escapeHtml(body.error || "Search failed")}</button></li>`;
+        return;
+      }
+      const seen = new Map();
+      for (const row of body.products || []) {
+        if (!row || !row.productId || seen.has(row.productId)) continue;
+        seen.set(row.productId, row);
+      }
+      const rows = [...seen.values()];
+      hitsEl.hidden = false;
+      hitsEl.innerHTML = rows.length
+        ? rows.map((row, index) => {
+          const title = escapeHtml([row.vendor, row.title].filter(Boolean).join(" · "));
+          const thumb = row.preview ? `<img src="${escapeHtml(row.preview)}" alt="">` : `<span class="thumb"></span>`;
+          return `<li><button type="button" data-index="${index}">${thumb}<span>${title}</span></button></li>`;
+        }).join("")
+        : `<li><button type="button">No matching product</button></li>`;
+      hitsEl.querySelectorAll("button").forEach((button) => {
+        const row = rows[Number(button.dataset.index)];
+        if (!row) return;
+        button.addEventListener("mousedown", (event) => event.preventDefault());
+        button.addEventListener("click", () => chooseProduct(row));
+      });
+    }
+
+    function chooseProduct(row) {
+      hitsEl.hidden = true;
+      hitsEl.innerHTML = "";
+      document.querySelector("#product-q").value = "";
+      product = {
+        productId: row.productId,
+        title: row.title,
+        vendor: row.vendor,
+        sku: row.sku || "",
+        images: row.preview ? [{ url: row.preview }] : [],
+      };
+      paintProduct();
+      loadProduct(row.productId, row.sku || "", true);
+    }
+
+    async function sendPrompt(event) {
+      event.preventDefault();
+      const text = promptEl.value.trim();
+      if (!text) return;
+      if (!product || !product.productId) {
+        setStatus("Pick a Shopify product first.", true);
+        return;
+      }
+      sendEl.disabled = true;
+      setStatus("The director is working. The picture can take a minute.");
+      const response = await fetch("/api/studio/turn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: current ? current.id : "",
+          text,
+          productId: product.productId,
+          sku: product.sku || "",
+          textModel: textSelect.value,
+          imageModel: imageSelect.value,
+        }),
+      });
+      const body = await response.json();
+      sendEl.disabled = false;
+      if (!response.ok) {
+        setStatus(body.error || "That prompt did not finish.", true);
+        return;
+      }
+      promptEl.value = "";
+      setStatus("");
+      shownImage = "";
+      const summary = {
+        id: body.session.id,
+        title: body.session.title,
+        vendor: body.session.vendor,
+        productTitle: body.session.productTitle,
+        updated: body.session.updated,
+      };
+      sessions = [summary, ...sessions.filter((item) => item.id !== summary.id)];
+      applySession(body.session);
+    }
+
+    document.querySelector("#new-chat").addEventListener("click", blankChat);
+    document.querySelector("#prompt-form").addEventListener("submit", sendPrompt);
+    textSelect.addEventListener("change", showModelNotes);
+    imageSelect.addEventListener("change", showModelNotes);
+    document.querySelector("#product-q").addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(searchProducts, 180);
+    });
+
+    fetch("/api/studio").then((response) => response.json()).then((body) => {
+      textModels = body.textModels || [];
+      imageModels = body.imageModels || [];
+      sessions = body.sessions || [];
+      fillModels();
+      paintHistory();
+      paintThread();
+    }).catch(() => setStatus("Studio could not be loaded.", true));
+  </script>
+</body>
+</html>

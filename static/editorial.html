@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editorial</title>
+  <style>
+    :root {
+      --bg: #efece6;
+      --ink: #1c1915;
+      --muted: #6d665c;
+      --line: #d7d0c4;
+      --paper: #f7f4ee;
+      --danger: #8c3b2a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    button, input, select, textarea, label { font-family: ui-sans-serif, system-ui, sans-serif; }
+    header {
+      padding: 28px 32px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 { font-size: 34px; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 6px; }
+    .lede { margin: 0; max-width: 44rem; color: var(--muted); font-size: 17px; line-height: 1.4; }
+    main { display: grid; grid-template-columns: 1fr 380px; min-height: calc(100vh - 140px); }
+    .finder { padding: 18px 24px 40px; min-width: 0; }
+    .search { position: relative; display: flex; gap: 10px; align-items: center; }
+    .shop-hits {
+      position: absolute;
+      z-index: 6;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      max-height: 320px;
+      overflow: auto;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(28, 25, 21, 0.12);
+    }
+    .shop-hits button { display: flex; align-items: center; gap: 10px; }
+    .shop-hits img, .shop-hits .thumb { width: 48px; height: 64px; object-fit: contain; background: var(--paper); flex: 0 0 auto; }
+    #q {
+      flex: 1;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      font-size: 16px;
+    }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+    #own-tags { margin: 0 0 8px; }
+    #tag-form { margin: 0; }
+    #tag-input { flex: 1; min-width: 0; }
+    .tags button, button.ghost, button.send {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 7px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tags button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 8px;
+      text-align: left;
+      cursor: pointer;
+      color: inherit;
+      width: 100%;
+    }
+    .card.on { border-color: var(--ink); }
+    .card img { width: 100%; height: 220px; object-fit: contain; background: #fff; display: block; }
+    .card strong, .card span { display: block; }
+    .card strong { margin-top: 8px; font-size: 15px; font-weight: 500; }
+    .card span { margin-top: 3px; color: var(--muted); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; }
+    #status { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+    #status.bad { color: var(--danger); }
+    aside {
+      border-left: 1px solid var(--line);
+      padding: 18px 18px 32px;
+      background: #fff;
+    }
+    aside h2 {
+      margin: 16px 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    #stage { min-height: 240px; background: var(--paper); border: 1px solid var(--line); display: grid; place-items: center; }
+    #stage img { width: 100%; max-height: 420px; object-fit: contain; }
+    #stage p, .meta { color: var(--muted); margin: 8px 0 0; font-size: 14px; }
+    textarea, select, input.line {
+      width: 100%;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    button.send { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    button.send:disabled, a.ghost[hidden] { opacity: 0.45; cursor: default; }
+    .actions { display: flex; flex-direction: column; gap: 8px; }
+    .hits { list-style: none; margin: 6px 0 0; padding: 0; border: 1px solid var(--line); }
+    .hits[hidden] { display: none; }
+    .hits button { width: 100%; text-align: left; background: #fff; border: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; cursor: pointer; color: var(--ink); }
+    a.admin { color: var(--ink); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
+    a.ghost { display: inline-block; text-decoration: none; text-align: center; }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+      aside { border-left: 0; border-top: 1px solid var(--line); }
+      .grid { grid-template-columns: 1fr 1fr; }
+      header, .finder { padding-left: 16px; padding-right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Editorial</h1>
+    <p class="lede">Search the photos by brand, product, SKU, or tag. Add a tag to the photo you have open, write an instruction to edit it, then download it or send it to a product, a collection, or a blog.</p>
+  </header>
+  <main>
+    <section class="finder">
+      <div class="search">
+        <input id="q" type="search" placeholder="Brand, garment, color, tag, or a Shopify product" autocomplete="off">
+        <ul class="hits shop-hits" id="shop-hits" hidden></ul>
+      </div>
+      <div class="tags" id="tags"></div>
+      <p id="status"></p>
+      <div class="grid" id="grid"></div>
+    </section>
+    <aside id="desk">
+      <div id="stage"><p>Choose a photo.</p></div>
+      <p class="meta" id="meta"></p>
+      <h2>Tags</h2>
+      <div class="tags" id="own-tags"></div>
+      <form class="search" id="tag-form">
+        <input id="tag-input" class="line" type="text" placeholder="Add a tag" autocomplete="off" disabled>
+        <button class="send" id="tag-add" type="submit" disabled>Add</button>
+      </form>
+      <h2>Instruction</h2>
+      <textarea id="instruction" placeholder="Describe the change. The garment and the person stay unless you ask otherwise."></textarea>
+      <p class="actions" style="margin-top:8px"><button type="button" class="send" id="edit" disabled>Edit this photo</button></p>
+      <h2>Use it</h2>
+      <div class="actions">
+        <a class="ghost" id="download" hidden download>Download</a>
+        <input class="line" id="product-q" type="search" placeholder="Search Shopify products" autocomplete="off">
+        <ul class="hits" id="product-hits" hidden></ul>
+        <input class="line" id="collection-q" type="text" placeholder="Collection image" autocomplete="off" disabled>
+        <ul class="hits" id="collection-hits" hidden></ul>
+        <select id="blog" disabled><option value="">Add to a blog</option></select>
+        <input class="line" id="article-title" type="text" placeholder="Article title" disabled>
+        <button type="button" class="send" id="blog-add" disabled>Save a draft</button>
+        <a class="admin" id="admin" hidden target="_blank" rel="noreferrer">Open in admin</a>
+      </div>
+    </aside>
+  </main>
+  <script>
+    const q = document.querySelector("#q");
+    const shopHits = document.querySelector("#shop-hits");
+    const tagsEl = document.querySelector("#tags");
+    const statusEl = document.querySelector("#status");
+    const grid = document.querySelector("#grid");
+    const stage = document.querySelector("#stage");
+    const meta = document.querySelector("#meta");
+    const ownTags = document.querySelector("#own-tags");
+    const tagForm = document.querySelector("#tag-form");
+    const tagInput = document.querySelector("#tag-input");
+    const tagAdd = document.querySelector("#tag-add");
+    const instruction = document.querySelector("#instruction");
+    const editButton = document.querySelector("#edit");
+    const download = document.querySelector("#download");
+    const productQ = document.querySelector("#product-q");
+    const productHits = document.querySelector("#product-hits");
+    const collectionQ = document.querySelector("#collection-q");
+    const collectionHits = document.querySelector("#collection-hits");
+    const blogSelect = document.querySelector("#blog");
+    const articleTitle = document.querySelector("#article-title");
+    const blogAdd = document.querySelector("#blog-add");
+    const adminLink = document.querySelector("#admin");
+    let tag = "";
+    let tagNames = [];
+    let images = [];
+    let current = null;
+    let timer = 0;
+    let busy = false;
+    let searchTicket = 0;
+    let shopProducts = [];
+    let libraryImages = [];
+
+    function escapeHtml(value) {
+      return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    }
+
+    function setStatus(text, bad) {
+      statusEl.textContent = text || "";
+      statusEl.classList.toggle("bad", Boolean(bad));
+    }
+
+    function kindLabel(kind) {
+      return { edit: "Edit", photo: "Photo", tether: "Camera", made: "Editorial", shopify: "Shopify" }[kind] || "Photo";
+    }
+
+    function paintTags(list) {
+      const extras = [];
+      for (const word of (current && current.keywords) || []) {
+        const known = list.some((name) => name.toLowerCase() === word.toLowerCase()) || extras.some((name) => name.toLowerCase() === word.toLowerCase());
+        if (!known) extras.push(word);
+      }
+      tagNames = [...extras, ...list].slice(0, 18);
+      tagsEl.innerHTML = list.map((word) => `<button type="button" class="${word.toLowerCase() === tag ? "on" : ""}" data-tag="${escapeHtml(word)}">${escapeHtml(word)}</button>`).join("");
+      tagsEl.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => {
+          tag = button.dataset.tag.toLowerCase() === tag ? "" : button.dataset.tag;
+          search();
+        });
+      });
+    }
+
+    function paintGrid() {
+      grid.innerHTML = images.map((image) => `
+        <button type="button" class="card ${current && current.id === image.id && current.kind === image.kind ? "on" : ""}" data-kind="${escapeHtml(image.kind)}" data-id="${escapeHtml(image.id)}">
+          <img src="${escapeHtml(image.thumb)}" alt="" loading="lazy" decoding="async">
+          <strong>${escapeHtml(image.title || image.name)}</strong>
+          <span>${escapeHtml([image.vendor, kindLabel(image.kind), ...(image.keywords || []).slice(0, 3)].filter(Boolean).join(" · "))}</span>
+        </button>`).join("");
+      grid.querySelectorAll(".card").forEach((card) => {
+        card.addEventListener("click", () => choose(images.find((image) => image.kind === card.dataset.kind && image.id === card.dataset.id)));
+      });
+    }
+
+    function choose(image) {
+      current = image || null;
+      const open = Boolean(current);
+      const library = open && current.kind !== "shopify";
+      editButton.disabled = !open || busy;
+      download.hidden = !open;
+      productQ.disabled = busy;
+      collectionQ.disabled = !open || busy;
+      blogSelect.disabled = !open || busy;
+      articleTitle.disabled = !open || busy;
+      blogAdd.disabled = !open || busy;
+      tagInput.disabled = !library || busy;
+      tagAdd.disabled = !library || busy;
+      paintOwnTags();
+      if (!current) {
+        stage.innerHTML = "<p>Choose a photo.</p>";
+        meta.textContent = "";
+        return;
+      }
+      stage.innerHTML = `<img src="${escapeHtml(current.url)}" alt="">`;
+      const bits = [current.vendor, current.title, current.sku, kindLabel(current.kind)].filter(Boolean);
+      meta.textContent = bits.join(" · ");
+      download.href = current.url;
+      download.download = current.name || "editorial.jpg";
+      if (!articleTitle.value) articleTitle.value = current.title || "";
+      paintGrid();
+    }
+
+    function paintOwnTags() {
+      const words = current ? current.keywords || [] : [];
+      ownTags.innerHTML = words.map((word) => `<button type="button" data-tag="${escapeHtml(word)}">${escapeHtml(word)} ×</button>`).join("");
+      ownTags.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => changeTag({ untag: button.dataset.tag }));
+      });
+    }
+
+    function applyTagged(image) {
+      for (const item of images) {
+        const samePhoto = item.id === image.id && item.kind !== "made" && image.kind !== "made";
+        if (samePhoto || (item.id === image.id && item.kind === image.kind)) item.keywords = image.keywords;
+      }
+      const fresh = (image.keywords || []).find((word) => !tagNames.some((name) => name.toLowerCase() === word.toLowerCase()));
+      if (fresh) tagNames = [fresh, ...tagNames].slice(0, 18);
+      if (current && current.id === image.id && current.kind === image.kind) current = { ...current, ...image };
+      paintTags(tagNames);
+      choose(current);
+    }
+
+    async function changeTag(body) {
+      if (!current || busy) return;
+      busy = true;
+      tagInput.disabled = true;
+      tagAdd.disabled = true;
+      setStatus(body.untag ? "Removing the tag." : "Saving the tag.");
+      try {
+        const image = await post("/api/editorial/tag", { kind: current.kind, id: current.id, ...body, ...sourceFields(current) });
+        busy = false;
+        if (body.tag) tagInput.value = "";
+        applyTagged(image);
+        setStatus(body.untag ? "Tag removed." : "Tag saved.");
+      } catch (err) {
+        busy = false;
+        setStatus(err.message, true);
+        choose(current);
+      }
+    }
+
+    function shopifyRows(rows) {
+      const seen = new Set();
+      const unique = [];
+      for (const row of rows || []) {
+        if (!row || !row.productId || seen.has(row.productId)) continue;
+        seen.add(row.productId);
+        unique.push(row);
+      }
+      return unique.slice(0, 8);
+    }
+
+    function paintShop(rows) {
+      shopProducts = shopifyRows(rows);
+      shopHits.hidden = shopProducts.length < 2;
+      shopHits.innerHTML = shopProducts.map((row, index) => {
+        const title = escapeHtml([row.vendor, row.title].filter(Boolean).join(" · "));
+        const thumb = row.preview ? `<img src="${escapeHtml(row.preview)}" alt="">` : `<span class="thumb"></span>`;
+        return `<li><button type="button" data-shop="${index}">${thumb}<span>${title}</span></button></li>`;
+      }).join("");
+    }
+
+    function thumbUrl(url) {
+      if (!String(url).includes("cdn.shopify.com")) return url;
+      return url + (url.includes("?") ? "&" : "?") + "width=480";
+    }
+
+    function sourceFields(image) {
+      if (!image || image.kind !== "shopify") return {};
+      return { sourceProductId: image.sourceProductId, imageIndex: image.imageIndex };
+    }
+
+    function shopifyCards(product) {
+      const numeric = String(product.productId || "").split("/").pop();
+      return (product.images || []).map((image, index) => ({
+        kind: "shopify",
+        id: `${numeric}-${image.index ?? index}`,
+        sourceProductId: product.productId,
+        imageIndex: image.index ?? index,
+        productId: product.productId,
+        title: product.title || "",
+        vendor: product.vendor || "",
+        name: product.imageName || `${product.title || "shopify"}.jpg`,
+        sku: "",
+        keywords: [],
+        thumb: thumbUrl(image.url),
+        url: image.url,
+      }));
+    }
+
+    async function loadShopify(row) {
+      const response = await fetch("/api/pair/product?id=" + encodeURIComponent(row.productId));
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "That product has no image.");
+      const product = body.product || body;
+      if (!product.images || !product.images.length) throw new Error("That product has no image.");
+      return shopifyCards(product);
+    }
+
+    function photoWord(count, label) {
+      return `${count} ${label}${count === 1 ? "" : "s"}`;
+    }
+
+    function reportSearch() {
+      const shop = images.filter((image) => image.kind === "shopify");
+      const local = images.length - shop.length;
+      if (shop.length && !local) {
+        const name = [shop[0].vendor, shop[0].title].filter(Boolean).join(" · ");
+        setStatus(`${photoWord(shop.length, "photo")} on ${name}. Choose one.`);
+        return;
+      }
+      if (shop.length) {
+        setStatus(`${photoWord(local, "library photo")}. ${photoWord(shop.length, "photo")} on ${shop[0].title}.`);
+        return;
+      }
+      if (local) {
+        setStatus(`${local} photos`);
+        return;
+      }
+      if (shopProducts.length > 1) {
+        setStatus(`${shopProducts.length} products in Shopify. Choose one.`);
+        return;
+      }
+      setStatus("Nothing matches.");
+    }
+
+    async function search() {
+      const text = q.value.trim();
+      const ticket = ++searchTicket;
+      setStatus("Looking through the photos.");
+      const params = new URLSearchParams();
+      if (text) params.set("q", text);
+      if (tag) params.set("tag", tag);
+      const photoTask = fetch("/api/editorial?" + params.toString()).then(async (response) => {
+        const body = await response.json();
+        return { ok: response.ok, body };
+      });
+      const shopTask = text.length >= 2
+        ? fetch("/api/tether/products?q=" + encodeURIComponent(text)).then(async (response) => {
+          const body = await response.json();
+          return response.ok ? body.products || [] : [];
+        }).catch(() => [])
+        : Promise.resolve([]);
+      const [photo, shop] = await Promise.all([photoTask, shopTask]);
+      if (ticket !== searchTicket) return;
+      if (!photo.ok) {
+        setStatus(photo.body.error || "The search failed.", true);
+        return;
+      }
+      libraryImages = photo.body.images || [];
+      images = libraryImages.slice();
+      paintTags(photo.body.tags || []);
+      paintShop(shop);
+      if (shopProducts.length === 1) {
+        try {
+          const shots = await loadShopify(shopProducts[0]);
+          if (ticket !== searchTicket) return;
+          images = [...libraryImages, ...shots];
+        } catch (err) {
+          if (ticket !== searchTicket) return;
+          setStatus(err.message, true);
+          paintGrid();
+          return;
+        }
+      }
+      if (ticket !== searchTicket) return;
+      paintGrid();
+      const count = photo.body.count || libraryImages.length;
+      if (libraryImages.length && count > libraryImages.length && !images.some((image) => image.kind === "shopify")) {
+        setStatus(`Showing ${libraryImages.length} of ${count}`);
+        return;
+      }
+      reportSearch();
+    }
+
+    async function post(path, payload) {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "That did not save.");
+      return body;
+    }
+
+    function showAdmin(url, note) {
+      setStatus(note || "Saved.");
+      if (!url) {
+        adminLink.hidden = true;
+        return;
+      }
+      adminLink.hidden = false;
+      adminLink.href = url;
+    }
+
+    q.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(search, 220);
+    });
+    shopHits.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-shop]");
+      if (!button) return;
+      const row = shopProducts[Number(button.dataset.shop)];
+      if (!row) return;
+      const ticket = ++searchTicket;
+      shopHits.hidden = true;
+      setStatus("Opening the product photos.");
+      try {
+        const shots = await loadShopify(row);
+        if (ticket !== searchTicket) return;
+        images = [...libraryImages, ...shots];
+        paintGrid();
+        reportSearch();
+      } catch (err) {
+        if (ticket !== searchTicket) return;
+        setStatus(err.message, true);
+      }
+    });
+
+    tagForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const word = tagInput.value.trim();
+      if (!word) return;
+      changeTag({ tag: word });
+    });
+
+    editButton.addEventListener("click", async () => {
+      if (!current || busy) return;
+      busy = true;
+      editButton.disabled = true;
+      setStatus("Editing.");
+      try {
+        const body = await post("/api/editorial/edit", { kind: current.kind, id: current.id, instruction: instruction.value, ...sourceFields(current) });
+        images = [body.image, ...images.filter((image) => !(image.kind === body.image.kind && image.id === body.image.id))];
+        choose(body.image);
+        setStatus("The edit is ready.");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+      busy = false;
+      editButton.disabled = !current;
+    });
+
+    function bindSearch(input, list, url, onPick) {
+      let wait = 0;
+      input.addEventListener("input", () => {
+        clearTimeout(wait);
+        wait = setTimeout(async () => {
+          const text = input.value.trim();
+          if (text.length < 2) {
+            list.hidden = true;
+            return;
+          }
+          const response = await fetch(url + encodeURIComponent(text));
+          const body = await response.json();
+          const rows = body.products || body.collections || [];
+          list.innerHTML = rows.slice(0, 8).map((row, index) => `<li><button type="button" data-index="${index}">${escapeHtml([row.vendor, row.title, row.sku].filter(Boolean).join(" · "))}</button></li>`).join("");
+          list.hidden = !rows.length;
+          list.querySelectorAll("button").forEach((button) => {
+            button.addEventListener("click", () => onPick(rows[Number(button.dataset.index)]));
+          });
+        }, 220);
+      });
+    }
+
+    bindSearch(productQ, productHits, "/api/tether/products?q=", async (row) => {
+      productHits.hidden = true;
+      productQ.value = [row.vendor, row.title].filter(Boolean).join(" · ");
+      if (!current) {
+        setStatus("Open a photo to add it to this product.");
+        return;
+      }
+      setStatus("Adding the photo to the product.");
+      try {
+        const body = await post("/api/editorial/product", { kind: current.kind, id: current.id, productId: row.productId, ...sourceFields(current) });
+        showAdmin(body.adminUrl, body.note);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    bindSearch(collectionQ, collectionHits, "/api/editorial/collections?q=", async (row) => {
+      collectionHits.hidden = true;
+      collectionQ.value = row.title;
+      if (!current) return;
+      setStatus("Setting the collection image.");
+      try {
+        const body = await post("/api/editorial/collection", { kind: current.kind, id: current.id, collectionId: row.id, ...sourceFields(current) });
+        showAdmin(body.adminUrl, body.note);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    blogAdd.addEventListener("click", async () => {
+      if (!current) return;
+      setStatus("Saving the draft.");
+      try {
+        const body = await post("/api/editorial/blog", {
+          kind: current.kind,
+          id: current.id,
+          blogId: blogSelect.value,
+          title: articleTitle.value,
+          ...sourceFields(current),
+        });
+        showAdmin(body.adminUrl, body.note);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    fetch("/api/editorial/blogs").then((response) => response.json()).then((body) => {
+      for (const blog of body.blogs || []) {
+        const option = document.createElement("option");
+        option.value = blog.id;
+        option.textContent = blog.title;
+        blogSelect.appendChild(option);
+      }
+    }).catch(() => {});
+
+    search();
+  </script>
+</body>
+</html>

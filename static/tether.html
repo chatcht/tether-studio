@@ -1,0 +1,2505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tether</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --ink: #e8eaed;
+      --muted: #9aa0ab;
+      --line: #2c313a;
+      --paper: #171a20;
+      --well: #0a0c10;
+      --hover: #22262e;
+      --accent: #8eb4ff;
+      --flat: #8fd0b0;
+      --flat-bg: #163028;
+      --unclear: #e2c27a;
+      --unclear-bg: #2a2416;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    button, input, textarea, select { font-family: inherit; }
+    .chrome {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-height: 48px;
+      padding: 0 16px;
+      background: #14161b;
+      border-bottom: 1px solid var(--line);
+    }
+    .mark {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-end;
+      padding: 18px 24px 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+    h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; margin: 0 0 4px; }
+    .lede { margin: 0; max-width: 42rem; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .nav { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; font-size: 13px; }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+    .nav a:hover { color: var(--ink); background: var(--hover); }
+    .nav a[aria-current="page"] { color: var(--ink); background: var(--hover); box-shadow: inset 0 -2px 0 var(--accent); }
+    .modes {
+      margin-left: auto;
+      display: flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--well);
+    }
+    .status {
+      text-align: right;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--muted);
+      max-width: 22rem;
+    }
+    .status strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .edit-flag {
+      display: inline-block;
+      margin-top: 8px;
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom: 1px solid var(--ink);
+    }
+    .edit-flag[hidden] { display: none; }
+    button {
+      background: #dfe3ea;
+      color: #12141a;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:hover { filter: brightness(1.06); }
+    main {
+      padding: 16px 20px 64px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    article {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .shot-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .frame {
+      background: var(--well);
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .frame img { max-height: 320px; }
+    #more-shots { grid-column: 1 / -1; }
+    .photo { width: 100%; min-width: 0; }
+    .photo.cropped {
+      overflow: hidden;
+      max-height: 320px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+    .photo.cropped > img { max-height: none; width: auto; max-width: none; }
+    .rate { display: flex; flex-direction: column; gap: 2px; }
+    .rate button {
+      margin: 0;
+      width: 28px;
+      height: 26px;
+      padding: 0;
+      background: transparent;
+      color: #3e4450;
+      border: 0;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .rate button.on { color: var(--ink); }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .card-tags button {
+      margin: 0;
+      padding: 4px 8px;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .card-tags form { display: flex; gap: 6px; flex: 1; min-width: 0; }
+    .card-tags input { flex: 1; min-width: 0; width: auto; margin: 0; padding: 6px 8px; font-size: 13px; }
+    .card-tags form button { background: var(--ink); color: var(--paper); border: 0; }
+    .card-tags button.quick-tag.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    #quick-edit[hidden] { display: none; }
+    #quick-edit {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(20, 18, 16, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    #quick-edit form {
+      width: min(560px, 100%);
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #quick-edit h2 { margin: 0; font-size: 22px; }
+    #quick-edit-name { margin: 0; color: var(--muted); }
+    #quick-edit-choices { display: flex; flex-direction: column; gap: 8px; }
+    #quick-edit-choices button {
+      margin: 0;
+      text-align: left;
+      background: var(--well);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+    }
+    #quick-edit-choices button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    #quick-edit-choices strong, #quick-edit-choices span { display: block; }
+    #quick-edit-choices span { font-weight: 400; font-size: 13px; margin-top: 2px; }
+    #quick-edit-choices button.on span { color: #efeae2; }
+    #quick-edit textarea {
+      width: 100%;
+      min-height: 120px;
+      background: var(--well);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 12px;
+      font: inherit;
+      font-size: 15px;
+    }
+    #quick-edit .actions { display: flex; gap: 8px; }
+    img { display: block; width: 100%; height: auto; max-height: 72vh; object-fit: contain; }
+    .frame > img, button.edit-shot img, #viewer-image { cursor: zoom-in; }
+    .raw {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      color: var(--muted);
+      padding: 24px;
+    }
+    .finder { position: relative; }
+    label {
+      display: block;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input[type="text"] {
+      width: 100%;
+      background: var(--well);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    ul.hits {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-top: 0;
+      background: var(--well);
+      max-height: 280px;
+      overflow: auto;
+    }
+    ul.hits button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: var(--well);
+      color: var(--ink);
+      margin: 0;
+      border-bottom: 1px solid var(--line);
+      font-weight: 450;
+    }
+    ul.hits button strong { font-weight: 700; }
+    ul.hits button:hover { background: var(--bg); }
+    .mapped {
+      margin-top: 14px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .mapped span {
+      display: inline-block;
+      background: var(--flat-bg);
+      color: var(--flat);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-size: 11px;
+      padding: 3px 7px;
+      margin-bottom: 6px;
+    }
+    .empty { color: var(--muted); font-size: 18px; grid-column: 1 / -1; }
+    button.text {
+      background: transparent;
+      color: var(--muted);
+      border: 0;
+      border-radius: 6px;
+      padding: 6px 12px;
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button.text:hover { filter: none; background: transparent; color: var(--ink); }
+    button.text.on { background: #2a3142; color: var(--ink); }
+    .folder-bar {
+      padding: 16px 32px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .folder-bar[hidden] { display: none; }
+    #phone-scan[hidden], #phone-camera[hidden] { display: none; }
+    body.phone .tools { display: none; }
+    body.phone .studio.camera { grid-template-columns: 1fr; }
+    .folder-row { display: flex; gap: 8px; align-items: center; }
+    .folder-row span {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filters button, button.secondary {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      margin: 0;
+    }
+    .filters button.on { background: var(--ink); color: var(--paper); }
+    .meta-line, .file-meta {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .stars { color: var(--ink); letter-spacing: 0.08em; }
+    details.watch {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+      align-self: start;
+    }
+    details.watch summary {
+      cursor: pointer;
+      width: fit-content;
+    }
+    details.watch pre {
+      margin: 8px 0 0;
+      padding: 10px 12px;
+      background: var(--well);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .studio {
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: start;
+    }
+    .studio.camera { grid-template-columns: 280px minmax(0, 1fr); }
+    .tools {
+      position: sticky;
+      top: 48px;
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+      padding: 16px 14px 32px;
+      background: #14161b;
+      border-right: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .tools[hidden] { display: none; }
+    .tools strong {
+      display: block;
+      margin: 4px 0 16px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .tools h2 {
+      margin: 16px 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .tools details {
+      margin: 16px 0 0;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+    .tools details[hidden] { display: none; }
+    .tools summary {
+      cursor: pointer;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .tools details .body { margin-top: 10px; }
+    .tools details .body h2:first-child { margin-top: 0; }
+    .edit-actions button { display: block; width: 100%; margin: 0 0 8px; }
+    #edit-tag-list { max-height: 160px; }
+    #edit-tag-list button.on { background: var(--ink); color: var(--paper); }
+    #edit-note { margin: 4px 0 0; line-height: 1.4; }
+    .tools a { color: var(--ink); }
+    .tools select {
+      width: 100%;
+      margin: 0 0 8px;
+      padding: 8px;
+      background: var(--well);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font: inherit;
+    }
+    #camera-controls-note { margin: 0 0 8px; line-height: 1.4; }
+    #trigger { width: 100%; margin: 0 0 12px; }
+    #trigger.failed { background: #8c2f2f; }
+    #trigger:disabled { opacity: 0.55; cursor: wait; }
+    .tool-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tool-row button {
+      margin: 0;
+      padding: 8px 10px;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .tool-row button.on { background: var(--ink); color: var(--paper); }
+    .swatch {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(28, 25, 21, 0.25);
+    }
+    .swatch.on { box-shadow: 0 0 0 2px var(--ink); }
+    .tag-form { display: flex; gap: 6px; margin-bottom: 8px; }
+    .tag-form input { flex: 1; min-width: 0; margin: 0; padding: 8px; background: var(--well); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+    .tag-form button { margin: 0; }
+    #tag-row button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    article.selected { box-shadow: inset 0 0 0 2px var(--accent); }
+    .frame.pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+    button.edit-shot {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background: var(--well);
+      color: var(--ink);
+      border: 0;
+      cursor: pointer;
+      text-align: left;
+    }
+    button.edit-shot .cap {
+      display: block;
+      padding: 8px 2px 0;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--flat);
+    }
+    #viewer[hidden] { display: none; }
+    #viewer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(28, 25, 21, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .viewer {
+      width: min(1100px, 100%);
+      max-height: calc(100vh - 48px);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .viewer-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .viewer-bar strong {
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .viewer-bar span { color: var(--muted); font-size: 13px; }
+    .viewer-bar button { margin: 0; }
+    .hero {
+      background: var(--well);
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hero img { max-height: calc(100vh - 220px); }
+    .thumbs { display: flex; gap: 8px; overflow-x: auto; }
+    .thumbs button {
+      margin: 0;
+      padding: 0;
+      width: 72px;
+      height: 72px;
+      flex: 0 0 auto;
+      background: var(--well);
+      border: 1px solid var(--line);
+    }
+    .thumbs button.on { box-shadow: inset 0 0 0 2px var(--ink); }
+    .thumbs img { width: 100%; height: 72px; object-fit: cover; max-height: none; cursor: pointer; }
+    #zoom[hidden] { display: none; }
+    #zoom {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(12, 10, 8, 0.94);
+    }
+    #zoom-stage {
+      position: absolute;
+      inset: 0;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #zoom.zoomed #zoom-stage { align-items: flex-start; justify-content: flex-start; }
+    #zoom img {
+      width: auto;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 32px);
+      cursor: zoom-in;
+    }
+    #zoom.zoomed img { flex: 0 0 auto; max-width: none; max-height: none; cursor: zoom-out; }
+    #crop[hidden] { display: none; }
+    #crop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(20, 18, 16, 0.94);
+      display: flex;
+      flex-direction: column;
+    }
+    .crop-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 14px 18px;
+      background: #1c1915;
+      color: #f7f4ee;
+    }
+    .crop-bar span {
+      flex: 1 1 100%;
+      min-width: 0;
+      color: #f7f4ee;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 14px;
+    }
+    .crop-bar button,
+    .crop-bar button.secondary {
+      margin: 0;
+      background: #f7f4ee;
+      color: #1c1915;
+      border: 0;
+    }
+    #crop-ratio.on { outline: 2px solid #fff; outline-offset: 2px; }
+    #crop-size-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      color: #f7f4ee;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 14px;
+    }
+    #crop-size-label[hidden] { display: none; }
+    #crop-size { width: 160px; margin: 0; accent-color: #fff; }
+    #crop-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    #crop-image {
+      max-width: calc(100% - 48px);
+      max-height: calc(100% - 24px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      cursor: default;
+    }
+    #crop-box {
+      position: absolute;
+      z-index: 2;
+      border: 1px solid #fff;
+      background: rgba(255, 255, 255, 0.01);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+      cursor: move;
+      touch-action: none;
+    }
+    #crop-box span {
+      position: absolute;
+      z-index: 3;
+      width: 22px;
+      height: 22px;
+      background: var(--well);
+      border: 1px solid #111;
+      touch-action: none;
+    }
+    #crop-box span[data-handle="nw"] { left: -11px; top: -11px; cursor: nwse-resize; }
+    #crop-box span[data-handle="ne"] { right: -11px; top: -11px; cursor: nesw-resize; }
+    #crop-box span[data-handle="sw"] { left: -11px; bottom: -11px; cursor: nesw-resize; }
+    #crop-box span[data-handle="se"] { right: -11px; bottom: -11px; cursor: nwse-resize; }
+    #crop-box span[data-handle="n"],
+    #crop-box span[data-handle="s"],
+    #crop-box span[data-handle="e"],
+    #crop-box span[data-handle="w"] { display: none; }
+    #zoom-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 2;
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      border: 0;
+      padding: 8px 12px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    @media (max-width: 860px) {
+      .chrome { flex-wrap: wrap; padding: 8px 12px; }
+      .modes { margin-left: 0; }
+      header { flex-direction: column; align-items: flex-start; padding: 16px; }
+      .status { text-align: left; }
+      main { padding: 12px; grid-template-columns: 1fr; }
+      .studio.camera { grid-template-columns: 1fr; }
+      .tools { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
+      article { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <template id="chrome-extra">
+    <div class="modes" role="group" aria-label="Source">
+      <button type="button" class="text on" id="mode-camera">Camera</button>
+      <button type="button" class="text" id="mode-folder">Folder</button>
+      <button type="button" class="text" id="mode-phone">Phone</button>
+    </div>
+  </template>
+  <header>
+    <div>
+      <h1>Tether</h1>
+      <p class="lede" id="lede">Shoot a barcode label, or pick a product on a frame. The frames after that one take its name.</p>
+    </div>
+    <div class="status">
+      Series
+      <strong id="series">No label yet</strong>
+      <div id="series-note"></div>
+      <div id="camera-note"></div>
+      <a class="edit-flag" id="edit-flag" href="/edits" hidden>Editing</a>
+      <button id="connect" type="button">Connect camera</button>
+    </div>
+  </header>
+  <section class="folder-bar" id="folder-bar" hidden>
+    <div class="folder-row">
+      <button type="button" id="folder-choose">Choose folder</button>
+      <span id="folder-current"></span>
+      <button type="button" class="secondary" id="folder-watched">Network folder</button>
+    </div>
+    <details class="watch">
+      <summary>Network folder</summary>
+      <pre id="watch-cmds"></pre>
+    </details>
+    <div class="filters">
+      <button type="button" class="on" data-filter="all">All</button>
+      <button type="button" data-filter="5">5 stars</button>
+      <button type="button" data-filter="label">Label tag</button>
+      <button type="button" id="phone-scan" hidden>Scan barcode</button>
+      <input id="phone-camera" type="file" accept="image/*" capture="environment" hidden>
+    </div>
+    <p class="meta-line" id="folder-meta">Waiting for a new photo from the network.</p>
+  </section>
+  <div class="studio camera" id="studio">
+    <aside class="tools" id="tools">
+      <div>Selected frame</div>
+      <strong id="selected-name">No frame yet</strong>
+      <details class="drawer" id="drawer-camera" open>
+        <summary>Camera</summary>
+        <div class="body">
+          <div id="camera-controls">
+            <button type="button" id="trigger">Trigger</button>
+            <p id="camera-controls-note">Connect the camera to set aperture. Trigger fires the shutter.</p>
+          </div>
+          <h2>Rate</h2>
+          <div class="tool-row" id="rate-row">
+            <button type="button" data-rate="1">1</button>
+            <button type="button" data-rate="2">2</button>
+            <button type="button" data-rate="3">3</button>
+            <button type="button" data-rate="4">4</button>
+            <button type="button" data-rate="5">5</button>
+            <button type="button" data-rate="0">Clear</button>
+          </div>
+          <h2>Color</h2>
+          <div class="tool-row" id="color-row">
+            <button type="button" class="swatch" data-color="Red" style="background:#c23b3b" aria-label="Red"></button>
+            <button type="button" class="swatch" data-color="Orange" style="background:#d9782d" aria-label="Orange"></button>
+            <button type="button" class="swatch" data-color="Yellow" style="background:#e2b43a" aria-label="Yellow"></button>
+            <button type="button" class="swatch" data-color="Green" style="background:#3d8c5a" aria-label="Green"></button>
+            <button type="button" class="swatch" data-color="Blue" style="background:#3a6fbf" aria-label="Blue"></button>
+            <button type="button" class="swatch" data-color="Pink" style="background:#d36a9a" aria-label="Pink"></button>
+            <button type="button" class="swatch" data-color="Purple" style="background:#7a5cad" aria-label="Purple"></button>
+            <button type="button" data-color="">None</button>
+          </div>
+          <h2>Tags</h2>
+          <form id="tag-form" class="tag-form">
+            <input id="tag-input" type="text" placeholder="Add a tag" autocomplete="off" maxlength="80">
+            <button type="submit">Add</button>
+          </form>
+          <div class="tool-row" id="tag-row"></div>
+          <h2>Turn</h2>
+          <div class="tool-row" id="turn-row">
+            <button type="button" data-turn="-90">Left</button>
+            <button type="button" data-turn="90">Right</button>
+          </div>
+          <h2>Show</h2>
+          <div class="tool-row" id="view-row">
+            <button type="button" class="on" data-view="all">All</button>
+            <button type="button" data-view="5">5 stars</button>
+          </div>
+          <p id="tool-note">Keys 1–5 rate the selected frame. [ and ] turn it. Stars, colors, and tags are written beside the file for Capture One.</p>
+        </div>
+      </details>
+      <details class="drawer" id="drawer-editing" open>
+        <summary>Send</summary>
+        <div class="body edit-actions">
+          <button type="button" id="edit-five">Send 5-star selects</button>
+          <button type="button" id="edit-pass">No edit needed</button>
+          <button type="button" id="edit-active">Send selected</button>
+          <label for="edit-tag-search">Send tagged</label>
+          <input id="edit-tag-search" type="text" placeholder="Search tags" autocomplete="off">
+          <ul class="hits" id="edit-tag-list" hidden></ul>
+          <button type="button" id="edit-tagged">Send tagged</button>
+          <p id="edit-note">Sends the frame to Edits. Crop and the prompt are on that page. A crop already on the frame is kept.</p>
+        </div>
+      </details>
+    </aside>
+    <main id="board">
+      <p class="empty">Waiting for the first frame.</p>
+    </main>
+  </div>
+  <div id="viewer" hidden>
+    <div class="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
+      <div class="viewer-bar">
+        <div>
+          <strong id="viewer-title"></strong>
+          <div><span id="viewer-meta"></span></div>
+        </div>
+        <button type="button" id="viewer-close">Close</button>
+      </div>
+      <div class="hero"><img id="viewer-image" alt=""></div>
+      <div class="thumbs" id="viewer-thumbs"></div>
+    </div>
+  </div>
+  <div id="zoom" hidden>
+    <button type="button" id="zoom-close">Close</button>
+    <div id="zoom-stage"><img id="zoom-image" alt=""></div>
+  </div>
+  <div id="quick-edit" hidden>
+    <form id="quick-edit-form">
+      <h2 id="quick-edit-title">Quick edit</h2>
+      <p id="quick-edit-name"></p>
+      <div id="quick-edit-choices"></div>
+      <label id="quick-edit-label" for="quick-edit-text">Prompt for this photo.</label>
+      <textarea id="quick-edit-text" maxlength="4000" placeholder="Pick a prompt above, then add to it or change it."></textarea>
+      <div class="actions">
+        <button type="submit" id="quick-edit-send">Edit this photo</button>
+        <button type="button" class="secondary" id="quick-edit-cancel">Cancel</button>
+      </div>
+      <p id="quick-edit-note"></p>
+    </form>
+  </div>
+  <div id="crop" hidden>
+    <div class="crop-bar">
+      <strong>Crop</strong>
+      <span>Drag inside the frame to move it. Drag a corner to resize.</span>
+      <button type="button" id="crop-ratio">2:3</button>
+      <label id="crop-size-label" hidden>Size <input id="crop-size" type="range" min="15" max="100" value="100"></label>
+      <button type="button" id="crop-apply">Apply</button>
+      <button type="button" class="secondary" id="crop-clear">Clear</button>
+      <button type="button" class="secondary" id="crop-cancel">Cancel</button>
+    </div>
+    <div id="crop-stage">
+      <img id="crop-image" alt="">
+      <div id="crop-box">
+        <span data-handle="nw"></span>
+        <span data-handle="n"></span>
+        <span data-handle="ne"></span>
+        <span data-handle="w"></span>
+        <span data-handle="e"></span>
+        <span data-handle="sw"></span>
+        <span data-handle="s"></span>
+        <span data-handle="se"></span>
+      </div>
+    </div>
+  </div>
+  <script>
+    const board = document.querySelector("#board");
+    const seriesEl = document.querySelector("#series");
+    const seriesNote = document.querySelector("#series-note");
+    const cameraNote = document.querySelector("#camera-note");
+    const lede = document.querySelector("#lede");
+    const folderBar = document.querySelector("#folder-bar");
+    const folderMeta = document.querySelector("#folder-meta");
+    const viewer = document.querySelector("#viewer");
+    const zoom = document.querySelector("#zoom");
+    const zoomStage = document.querySelector("#zoom-stage");
+    const zoomImage = document.querySelector("#zoom-image");
+    const cropLayer = document.querySelector("#crop");
+    const quickEdit = document.querySelector("#quick-edit");
+    const cropStage = document.querySelector("#crop-stage");
+    const cropImage = document.querySelector("#crop-image");
+    const cropBox = document.querySelector("#crop-box");
+    let cropShotId = "";
+    let cropDraft = null;
+    let cropDrag = null;
+    let cropLocked = false;
+    let mode = "camera";
+    let activeFolder = "";
+    let filter = "all";
+    let cameraView = "all";
+    let selectedId = "";
+    let cameraSig = "";
+    let shots = [];
+    let edits = [];
+    let editDoneStamp = "";
+    let openId = "";
+    let queries = {};
+    let folderStamp = null;
+    let selectedEditTag = "";
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function byNewest(a, b) {
+      const created = String(b.created || "").localeCompare(String(a.created || ""));
+      if (created) return created;
+      return String(b.id || "").localeCompare(String(a.id || ""));
+    }
+
+    function tagKey(tag) {
+      return String(tag || "").trim().toLowerCase();
+    }
+
+    function shotHasTag(shot, tag) {
+      const wanted = tagKey(tag);
+      if (!wanted) return false;
+      return (shot.keywords || []).some((item) => tagKey(item) === wanted);
+    }
+
+    function visibleShots() {
+      let rows = shots;
+      if (filter === "5" || (filter === "all" && filing() === "camera" && cameraView === "5")) rows = shots.filter((shot) => shot.rating === 5);
+      else if (filter === "label") rows = shots.filter((shot) => shot.labelTag);
+      else if (filter !== "all") rows = shots.filter((shot) => shotHasTag(shot, filter));
+      return [...rows].sort(byNewest);
+    }
+
+    function showNewest() {
+      requestAnimationFrame(() => window.scrollTo(0, 0));
+    }
+
+    const PLACE_KEY = "tether-studio-tether-spot";
+    let tetherPlace = null;
+    try { tetherPlace = JSON.parse(sessionStorage.getItem(PLACE_KEY) || "null"); } catch (err) { tetherPlace = null; }
+    const openParams = new URLSearchParams(location.search);
+    const askedMode = openParams.get("mode");
+    if (askedMode === "phone") mode = "phone";
+    else if (openParams.has("folder") || askedMode === "folder") mode = "folder";
+    else if (tetherPlace && (tetherPlace.mode === "folder" || tetherPlace.mode === "camera" || tetherPlace.mode === "phone")) mode = tetherPlace.mode;
+    if (tetherPlace && typeof tetherPlace.filter === "string" && tetherPlace.filter) filter = tetherPlace.filter;
+    if (tetherPlace && ["all", "5"].includes(tetherPlace.cameraView)) cameraView = tetherPlace.cameraView;
+    if (tetherPlace && tetherPlace.selectedId) selectedId = tetherPlace.selectedId;
+    let tetherOpened = false;
+    let holdingPlace = false;
+    let placeTimer = 0;
+
+    function topCard() {
+      let best = null;
+      let bestTop = Infinity;
+      document.querySelectorAll("main article").forEach((article) => {
+        const top = article.getBoundingClientRect().top;
+        if (top < bestTop && top > -article.offsetHeight * 0.6) {
+          bestTop = top;
+          best = article;
+        }
+      });
+      return best;
+    }
+
+    function savePlace() {
+      if (!tetherOpened || holdingPlace) return;
+      const card = topCard();
+      sessionStorage.setItem(PLACE_KEY, JSON.stringify({
+        mode,
+        filter,
+        cameraView,
+        selectedId,
+        shotId: card ? card.dataset.id : "",
+        delta: card ? Math.round(card.getBoundingClientRect().top) : 0,
+      }));
+    }
+
+    function scrollCard(id, delta) {
+      if (!id) return false;
+      const article = document.querySelector(`main article[data-id="${CSS.escape(id)}"]`);
+      if (!article) return false;
+      const goal = Number.isFinite(delta) ? delta : 16;
+      const shift = article.getBoundingClientRect().top - goal;
+      if (Math.abs(shift) > 2) window.scrollBy(0, shift);
+      return true;
+    }
+
+    function holdPlace(id, delta) {
+      if (!id) return;
+      holdingPlace = true;
+      const started = performance.now();
+      const onKey = (event) => {
+        if (["PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End", " "].includes(event.key)) stop();
+      };
+      const stop = () => {
+        holdingPlace = false;
+        observer.disconnect();
+        window.removeEventListener("keydown", onKey);
+      };
+      const place = () => {
+        if (!holdingPlace || performance.now() - started > 5000) {
+          stop();
+          return;
+        }
+        scrollCard(id, delta);
+      };
+      const observer = new ResizeObserver(place);
+      const main = document.querySelector("main");
+      if (main) observer.observe(main);
+      place();
+      window.addEventListener("wheel", stop, { passive: true, once: true });
+      window.addEventListener("touchmove", stop, { passive: true, once: true });
+      window.addEventListener("keydown", onKey);
+    }
+
+    function selectedShot() {
+      return shots.find((shot) => shot.id === selectedId) || null;
+    }
+
+    function paintTools() {
+      const shot = selectedShot();
+      const name = document.querySelector("#selected-name");
+      const note = document.querySelector("#tool-note");
+      name.textContent = shot ? (shot.filename || shot.title || shot.originalName || "Selected frame") : "No frame yet";
+      document.querySelectorAll("#rate-row button").forEach((button) => {
+        const rate = Number(button.dataset.rate);
+        button.classList.toggle("on", Boolean(shot) && rate > 0 && shot.rating === rate);
+      });
+      document.querySelectorAll("#color-row button").forEach((button) => {
+        button.classList.toggle("on", Boolean(shot) && (shot.label || "") === button.dataset.color && button.dataset.color !== "");
+      });
+      document.querySelectorAll("#view-row button").forEach((button) => {
+        button.classList.toggle("on", tagKey(button.dataset.filter || button.dataset.view || "all") === tagKey(filter === "all" && cameraView === "5" ? "5" : filter));
+      });
+      const tagRow = document.querySelector("#tag-row");
+      const tags = shot && Array.isArray(shot.keywords) ? shot.keywords : [];
+      const tagSig = tags.join("\n");
+      if (tagRow.dataset.sig !== tagSig) {
+        tagRow.dataset.sig = tagSig;
+        tagRow.innerHTML = tags.map((tag) => `<button type="button" data-untag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`).join("");
+        tagRow.querySelectorAll("button").forEach((button) => {
+          button.addEventListener("click", () => markCapture({ untag: button.dataset.untag }));
+        });
+      }
+      if (!shot) note.textContent = "Keys 1–5 rate the selected frame. [ and ] turn it. Stars, colors, and tags are written beside the file for Capture One.";
+      paintEditTags();
+    }
+
+    function availableTags() {
+      const seen = new Map();
+      shots.forEach((shot) => {
+        (shot.keywords || []).forEach((tag) => {
+          const key = String(tag).toLowerCase();
+          if (key && !seen.has(key)) seen.set(key, tag);
+        });
+      });
+      return [...seen.values()].sort((a, b) => a.localeCompare(b));
+    }
+
+    function filterMarkup(includeLabel) {
+      const tags = availableTags();
+      if (!["all", "5", "label"].includes(filter) && !tags.some((tag) => tagKey(tag) === tagKey(filter))) {
+        filter = "all";
+        cameraView = "all";
+      }
+      const active = filter === "all" && mode === "camera" && cameraView === "5" ? "5" : filter;
+      const buttons = [
+        ["all", `All (${shots.length})`],
+        ["5", `5 stars (${shots.filter((shot) => shot.rating === 5).length})`],
+      ];
+      if (includeLabel) buttons.push(["label", `Label tag (${shots.filter((shot) => shot.labelTag).length})`]);
+      tags.forEach((tag) => {
+        const count = shots.filter((shot) => shotHasTag(shot, tag)).length;
+        buttons.push([tag, `${tag} (${count})`]);
+      });
+      return buttons.map(([value, label]) => {
+        const on = tagKey(value) === tagKey(active);
+        return `<button type="button" data-filter="${escapeHtml(value)}" class="${on ? "on" : ""}">${escapeHtml(label)}</button>`;
+      }).join("");
+    }
+
+    function paintFilters() {
+      const bar = document.querySelector(".filters");
+      const view = document.querySelector("#view-row");
+      const folderHtml = filterMarkup(true);
+      const cameraHtml = filterMarkup(false);
+      if (bar.dataset.sig !== folderHtml) {
+        bar.dataset.sig = folderHtml;
+        bar.innerHTML = folderHtml;
+      }
+      if (view.dataset.sig !== cameraHtml) {
+        view.dataset.sig = cameraHtml;
+        view.innerHTML = cameraHtml;
+      }
+    }
+
+    function chooseFilter(value) {
+      filter = value || "all";
+      cameraView = filter === "5" ? "5" : "all";
+      shown = PAGE;
+      paintFilters();
+      render();
+    }
+
+    function paintEditTags() {
+      const input = document.querySelector("#edit-tag-search");
+      const list = document.querySelector("#edit-tag-list");
+      const query = input.value.trim().toLowerCase();
+      const tags = availableTags().filter((tag) => !query || tag.toLowerCase().includes(query));
+      const sig = `${selectedEditTag}\n${input.value}\n${tags.join("\n")}`;
+      if (list.dataset.sig === sig) return;
+      list.dataset.sig = sig;
+      if (!tags.length) {
+        list.hidden = true;
+        list.innerHTML = "";
+        return;
+      }
+      list.hidden = false;
+      list.innerHTML = tags.map((tag) => `
+        <li><button type="button" data-edit-tag="${escapeHtml(tag)}" class="${tag.toLowerCase() === selectedEditTag.toLowerCase() ? "on" : ""}">${escapeHtml(tag)}</button></li>
+      `).join("");
+      list.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => {
+          selectedEditTag = button.dataset.editTag || "";
+          input.value = selectedEditTag;
+          paintEditTags();
+        });
+      });
+    }
+
+    function framesForTag(tag) {
+      const wanted = tag.trim().toLowerCase();
+      if (!wanted) return [];
+      return shots.filter((shot) => (shot.keywords || []).some((item) => String(item).toLowerCase() === wanted));
+    }
+
+    function isNamed(shot) {
+      return Boolean(shot.productId && (shot.filename || shot.sku || shot.title));
+    }
+
+    function hasEdit(shot) {
+      const edit = edits.find((item) => item.id === shot.id);
+      return Boolean(edit && ["done", "queued", "editing"].includes(edit.status));
+    }
+
+    async function sendEdits(rows, emptyNote, promptChoice, already) {
+      const note = document.querySelector("#edit-note");
+      const ids = rows.filter((shot) => shot.preview || shot.url).map((shot) => shot.id);
+      if (!ids.length) {
+        note.textContent = emptyNote;
+        return;
+      }
+      note.textContent = ids.length === 1 ? "Sending 1 frame." : `Sending ${ids.length} frames.`;
+      const payload = { ids };
+      if (promptChoice && promptChoice.prompt) {
+        payload.prompt = promptChoice.prompt;
+        payload.promptName = promptChoice.name || "";
+      }
+      const res = await fetch("/api/edits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        note.textContent = body.error || "Could not send those frames.";
+        return;
+      }
+      if (Array.isArray(body.edits)) edits = body.edits;
+      const count = (body.queued || []).length;
+      const missed = (body.skipped || []).length;
+      const sent = count === 1 ? "1 frame is queued" : `${count} frames are queued`;
+      const named = promptChoice && promptChoice.name ? ` with ${promptChoice.name}` : "";
+      const held = already ? (already === 1 ? " 1 already edited stays as it is." : ` ${already} already edited stay as they are.`) : "";
+      note.textContent = `${sent}${named}.${missed ? ` ${missed} could not be sent.` : ""}${held} They keep their tether names on the Edits page.`;
+      paintEditFlag(edits);
+    }
+
+    function finishedEdit(shot) {
+      return edits.find((edit) => edit.id === shot.id && edit.status === "done" && edit.url) || null;
+    }
+
+    function productKey(edit) {
+      return edit.productId || `file:${edit.id}`;
+    }
+
+    function productShots(edit) {
+      const key = productKey(edit);
+      return edits
+        .filter((item) => item.url && item.status === "done" && productKey(item) === key)
+        .sort((a, b) => (a.created || "").localeCompare(b.created || ""));
+    }
+
+    function closeViewer() {
+      openId = "";
+      viewer.hidden = true;
+    }
+
+    function closeZoom() {
+      zoom.hidden = true;
+      zoom.classList.remove("zoomed");
+      zoomImage.style.width = "";
+      zoomImage.style.height = "";
+      zoomImage.style.maxWidth = "";
+      zoomImage.style.maxHeight = "";
+      zoomStage.scrollTo(0, 0);
+    }
+
+    function paintCardCrops() {
+      board.querySelectorAll(".photo.cropped img").forEach((img) => {
+        const apply = () => {
+          const box = img.closest(".photo");
+          const crop = {
+            x: Number(box.dataset.x),
+            y: Number(box.dataset.y),
+            w: Number(box.dataset.w),
+            h: Number(box.dataset.h),
+          };
+          if (![crop.x, crop.y, crop.w, crop.h].every(Number.isFinite) || crop.w <= 0 || crop.h <= 0 || !img.naturalWidth) return;
+          box.style.aspectRatio = `${img.naturalWidth * crop.w} / ${img.naturalHeight * crop.h}`;
+          img.style.width = `${100 / crop.w}%`;
+          img.style.maxWidth = "none";
+          img.style.maxHeight = "none";
+          img.style.height = "auto";
+          img.style.marginLeft = `${(-100 * crop.x) / crop.w}%`;
+          img.style.marginTop = `${(-100 * crop.y) / crop.h}%`;
+        };
+        if (img.complete && img.naturalWidth) apply();
+        else img.addEventListener("load", apply, { once: true });
+      });
+    }
+
+    function placeCropBox() {
+      if (cropLayer.hidden || !cropDraft) return;
+      const stage = cropStage.getBoundingClientRect();
+      const img = cropImage.getBoundingClientRect();
+      if (!img.width || !img.height) return;
+      cropBox.hidden = false;
+      cropBox.style.left = `${img.left - stage.left + cropDraft.x * img.width}px`;
+      cropBox.style.top = `${img.top - stage.top + cropDraft.y * img.height}px`;
+      cropBox.style.width = `${Math.max(8, cropDraft.w * img.width)}px`;
+      cropBox.style.height = `${Math.max(8, cropDraft.h * img.height)}px`;
+    }
+
+    function imageAspect() {
+      if (cropImage.naturalWidth && cropImage.naturalHeight) return cropImage.naturalWidth / cropImage.naturalHeight;
+      const rect = cropImage.getBoundingClientRect();
+      return rect.height ? rect.width / rect.height : 2 / 3;
+    }
+
+    function ratioBox(center, scale) {
+      const aspect = imageAspect();
+      const ratio = 2 / 3;
+      let height = 1;
+      let width = (ratio / aspect) * height;
+      if (width > 1) {
+        width = 1;
+        height = (width * aspect) / ratio;
+      }
+      const size = Math.min(1, Math.max(0.15, scale));
+      width *= size;
+      height *= size;
+      let x = center.x - width / 2;
+      let y = center.y - height / 2;
+      x = Math.min(Math.max(0, x), 1 - width);
+      y = Math.min(Math.max(0, y), 1 - height);
+      return { x, y, w: width, h: height };
+    }
+
+    function cropScale(box) {
+      const full = ratioBox({ x: 0.5, y: 0.5 }, 1);
+      if (!box || !full.w) return 1;
+      return Math.min(1, Math.max(0.15, box.w / full.w));
+    }
+
+    function isTwoThree(box) {
+      if (!box || !box.h) return false;
+      const pixel = (box.w / box.h) * imageAspect();
+      return Math.abs(pixel - 2 / 3) < 0.04;
+    }
+
+    function showRatio(on) {
+      cropLocked = on;
+      document.querySelector("#crop-ratio").classList.toggle("on", on);
+      document.querySelector("#crop-size-label").hidden = !on;
+    }
+
+    function applyTwoThree(scale) {
+      const center = cropDraft
+        ? { x: cropDraft.x + cropDraft.w / 2, y: cropDraft.y + cropDraft.h / 2 }
+        : { x: 0.5, y: 0.5 };
+      const next = scale == null ? (isTwoThree(cropDraft) ? cropScale(cropDraft) : 1) : scale;
+      cropDraft = ratioBox(center, next);
+      document.querySelector("#crop-size").value = String(Math.round(cropScale(cropDraft) * 100));
+      showRatio(true);
+      placeCropBox();
+    }
+
+    function resizeRatioFromCorner(handle, box, point) {
+      const aspect = imageAspect() || 1;
+      const frac = (2 / 3) / aspect;
+      const left = handle.includes("w");
+      const top = handle.includes("n");
+      const anchorX = left ? box.x + box.w : box.x;
+      const anchorY = top ? box.y + box.h : box.y;
+      const spanX = left ? anchorX - point.x : point.x - anchorX;
+      const spanY = top ? anchorY - point.y : point.y - anchorY;
+      const cornerX = left ? box.x : box.x + box.w;
+      const cornerY = top ? box.y : box.y + box.h;
+      let w;
+      let h;
+      if (Math.abs(point.x - cornerX) >= Math.abs(point.y - cornerY)) {
+        w = Math.max(0.08, spanX);
+        h = w / frac;
+      } else {
+        h = Math.max(0.08, spanY);
+        w = h * frac;
+      }
+      const maxW = Math.max(0.08, left ? anchorX : 1 - anchorX);
+      const maxH = Math.max(0.08, top ? anchorY : 1 - anchorY);
+      const fit = Math.min(1, maxW / w, maxH / h);
+      w *= fit;
+      h *= fit;
+      const x = Math.max(0, Math.min(left ? anchorX - w : anchorX, 1 - w));
+      const y = Math.max(0, Math.min(top ? anchorY - h : anchorY, 1 - h));
+      return { x, y, w, h };
+    }
+
+    function cropPoint(clientX, clientY) {
+      const img = cropImage.getBoundingClientRect();
+      return {
+        x: img.width ? (clientX - img.left) / img.width : 0,
+        y: img.height ? (clientY - img.top) / img.height : 0,
+      };
+    }
+
+    function openCrop(id) {
+      const shot = shots.find((item) => item.id === id);
+      if (!shot || !shot.url) {
+        document.querySelector("#edit-note").textContent = "That frame has no photo to crop.";
+        return;
+      }
+      cropShotId = id;
+      cropDraft = shot.crop ? { x: Number(shot.crop.x), y: Number(shot.crop.y), w: Number(shot.crop.w), h: Number(shot.crop.h) } : null;
+      const src = shot.url.startsWith("blob:") ? shot.url : `${shot.url}?v=${encodeURIComponent(`${shot.filename || shot.originalName || shot.id}-${shot.version || 0}`)}`;
+      cropLayer.hidden = false;
+      const place = () => requestAnimationFrame(() => {
+        if (!cropDraft) applyTwoThree(0.8);
+        else if (isTwoThree(cropDraft)) applyTwoThree();
+        else {
+          showRatio(false);
+          placeCropBox();
+        }
+      });
+      if (cropImage.getAttribute("src") !== src) {
+        cropImage.onload = place;
+        cropImage.src = src;
+      } else if (cropImage.complete) place();
+      else cropImage.onload = place;
+    }
+
+    function closeCrop() {
+      cropLayer.hidden = true;
+      cropShotId = "";
+      cropDraft = null;
+      cropDrag = null;
+      showRatio(false);
+    }
+
+    async function saveCrop(id, crop) {
+      const shot = shots.find((item) => item.id === id);
+      if (!shot) return;
+      const url = shot.source === "folder" ? "/api/tether/folder/mark" : "/api/tether/mark";
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, crop }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        document.querySelector("#edit-note").textContent = body.error || "Could not save that crop.";
+        return;
+      }
+      const nextCrop = "crop" in body ? body.crop : crop;
+      shots = shots.map((item) => item.id === id ? { ...item, ...body, crop: nextCrop || null } : item);
+      if (filing() === "folder") folderStamp = "";
+      render();
+    }
+
+    let editPrompts = [];
+    let quickEditIds = [];
+    let quickEditChoice = "current";
+
+    async function loadEditPrompts() {
+      if (editPrompts.length) return editPrompts;
+      const res = await fetch("/api/edits/prompts");
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Could not load prompts.");
+      editPrompts = body.prompts || [];
+      return editPrompts;
+    }
+
+    function fillQuickPrompt(id) {
+      quickEditChoice = id || "current";
+      const chosen = editPrompts.find((item) => item.id === quickEditChoice) || editPrompts[0];
+      const box = document.querySelector("#quick-edit-text");
+      box.value = chosen ? chosen.prompt : "";
+      paintQuickChoices();
+      box.focus();
+      const end = box.value.length;
+      box.setSelectionRange(end, end);
+    }
+
+    function paintQuickChoices() {
+      const row = document.querySelector("#quick-edit-choices");
+      row.innerHTML = editPrompts.map((item) => `
+        <button type="button" class="choice${item.id === quickEditChoice ? " on" : ""}" data-choice="${escapeHtml(item.id)}">
+          <strong>${escapeHtml(item.name)}</strong>
+          <span>${escapeHtml(item.note || "")}</span>
+        </button>
+      `).join("");
+      row.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => fillQuickPrompt(button.dataset.choice));
+      });
+    }
+
+    async function openPromptEdit(rows, title, choice) {
+      const photos = rows.filter((shot) => shot && (shot.preview || shot.url));
+      if (!photos.length) return;
+      const note = document.querySelector("#quick-edit-note");
+      note.textContent = "";
+      try {
+        await loadEditPrompts();
+      } catch (err) {
+        document.querySelector("#edit-note").textContent = err.message || "Could not load prompts.";
+        return;
+      }
+      quickEditIds = photos.map((shot) => shot.id);
+      const one = photos.length === 1;
+      document.querySelector("#quick-edit-title").textContent = one ? "Quick edit" : "Edit tagged";
+      document.querySelector("#quick-edit-name").textContent = title;
+      document.querySelector("#quick-edit-label").textContent = one ? "Prompt for this photo." : "Prompt for these photos.";
+      document.querySelector("#quick-edit-send").textContent = one ? "Edit this photo" : `Edit ${photos.length} photos`;
+      quickEdit.hidden = false;
+      fillQuickPrompt(choice || "current");
+    }
+
+    async function openQuickEdit(id) {
+      const shot = shots.find((item) => item.id === id);
+      if (!shot) return;
+      const tags = (shot.keywords || []).map((tag) => String(tag).toLowerCase());
+      const choice = tags.some((tag) => ["detail shot", "detail", "details"].includes(tag))
+        ? "detail"
+        : tags.some((tag) => ["accessory", "accessories"].includes(tag))
+          ? "accessory"
+          : "current";
+      openPromptEdit([shot], shot.originalName || shot.filename || "This photo", choice);
+    }
+
+    function closeQuickEdit() {
+      quickEdit.hidden = true;
+      quickEditIds = [];
+    }
+
+    document.querySelector("#quick-edit-cancel").addEventListener("click", closeQuickEdit);
+    quickEdit.addEventListener("click", (event) => {
+      if (event.target === quickEdit) closeQuickEdit();
+    });
+    document.querySelector("#quick-edit-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const rows = quickEditIds.map((id) => shots.find((item) => item.id === id)).filter(Boolean);
+      if (!rows.length) return;
+      const box = document.querySelector("#quick-edit-text");
+      const written = box.value.trim();
+      const chosen = editPrompts.find((item) => item.id === quickEditChoice);
+      const prompt = written;
+      const name = chosen && written === String(chosen.prompt || "").trim() ? chosen.name : "Your prompt";
+      if (!prompt) {
+        document.querySelector("#quick-edit-note").textContent = "Choose a prompt or write one.";
+        return;
+      }
+      closeQuickEdit();
+      await sendEdits(rows, "Those frames have no photo to edit.", { prompt, name });
+    });
+
+    function openZoom(src, alt) {
+      if (!src) return;
+      closeZoom();
+      zoomImage.alt = alt || "";
+      if (zoomImage.getAttribute("src") !== src) zoomImage.src = src;
+      zoom.hidden = false;
+    }
+
+    function toggleZoomPoint(event) {
+      event.stopPropagation();
+      if (zoom.classList.contains("zoomed")) {
+        zoom.classList.remove("zoomed");
+        zoomImage.style.width = "";
+        zoomImage.style.height = "";
+        zoomImage.style.maxWidth = "";
+        zoomImage.style.maxHeight = "";
+        zoomStage.scrollTo(0, 0);
+        return;
+      }
+      const rect = zoomImage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const rx = (event.clientX - rect.left) / rect.width;
+      const ry = (event.clientY - rect.top) / rect.height;
+      const natural = zoomImage.naturalWidth || rect.width * 2;
+      const target = Math.max(rect.width * 2, Math.min(natural, rect.width * 3));
+      zoomImage.style.width = `${Math.round(target)}px`;
+      zoomImage.style.height = "auto";
+      zoomImage.style.maxWidth = "none";
+      zoomImage.style.maxHeight = "none";
+      zoom.classList.add("zoomed");
+      requestAnimationFrame(() => {
+        zoomStage.scrollLeft = Math.max(0, zoomImage.offsetWidth * rx - zoomStage.clientWidth / 2);
+        zoomStage.scrollTop = Math.max(0, zoomImage.offsetHeight * ry - zoomStage.clientHeight / 2);
+      });
+    }
+
+    function paintViewer() {
+      const current = edits.find((edit) => edit.id === openId && edit.url && edit.status === "done");
+      if (!current) {
+        closeViewer();
+        return;
+      }
+      const group = productShots(current);
+      document.querySelector("#viewer-title").textContent = current.title || current.filename;
+      document.querySelector("#viewer-meta").textContent = [current.vendor, current.sku, current.filename].filter(Boolean).join(" · ");
+      const image = document.querySelector("#viewer-image");
+      const src = `${current.url}?v=${encodeURIComponent(current.version || current.created || current.status)}`;
+      if (image.getAttribute("src") !== src) image.src = src;
+      image.alt = current.title || current.filename;
+      document.querySelector("#viewer-thumbs").innerHTML = group.map((shot) => `
+        <button type="button" data-open="${shot.id}" class="${shot.id === current.id ? "on" : ""}" aria-label="${escapeHtml(shot.filename)}">
+          <img src="${shot.url}?v=${encodeURIComponent(shot.version || shot.created || shot.status)}" alt="">
+        </button>
+      `).join("");
+      document.querySelectorAll("#viewer-thumbs button").forEach((button) => {
+        button.addEventListener("click", () => {
+          openId = button.dataset.open;
+          paintViewer();
+        });
+      });
+      viewer.hidden = false;
+    }
+
+    function paintEditFlag(edits) {
+      const editing = edits.filter((edit) => edit.status === "editing").length;
+      const queued = edits.filter((edit) => edit.status === "queued").length;
+      const active = editing + queued;
+      const flag = document.querySelector("#edit-flag");
+      const summary = document.querySelector("#drawer-editing summary");
+      if (!active) {
+        flag.hidden = true;
+        summary.textContent = "Editing";
+        return;
+      }
+      const now = editing === 1 ? "Editing 1" : `Editing ${editing}`;
+      const waiting = queued === 1 ? "1 waiting" : `${queued} waiting`;
+      flag.hidden = false;
+      flag.textContent = editing && queued ? `${now} · ${waiting}` : editing ? `${now} ${editing === 1 ? "frame" : "frames"}` : `${queued === 1 ? "1 frame" : `${queued} frames`} waiting`;
+      summary.textContent = `Editing · ${active}`;
+    }
+
+    async function refreshEdits() {
+      const res = await fetch("/api/edits");
+      const body = await res.json();
+      if (!res.ok) return;
+      const nextRows = body.edits || [];
+      edits = nextRows;
+      paintEditFlag(edits);
+      const done = nextRows
+        .filter((edit) => edit.status === "done" && edit.url)
+        .map((edit) => [edit.id, edit.url, edit.version, edit.filename, edit.productId, edit.title, edit.sku, edit.vendor].join("|"))
+        .join("\n");
+      if (openId) paintViewer();
+      if (done === editDoneStamp) return;
+      editDoneStamp = done;
+      const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches("input[type=text]");
+      if (!typing) render();
+    }
+
+    function paintTrigger(state) {
+      const button = document.querySelector("#trigger");
+      const note = document.querySelector("#camera-controls-note");
+      const firing = state === "firing";
+      const failed = state === "failed";
+      button.disabled = firing;
+      button.classList.toggle("failed", failed);
+      button.textContent = firing ? "Firing" : failed ? "Failed" : "Trigger";
+      if (firing) {
+        note.hidden = false;
+        note.textContent = "Firing.";
+      } else if (failed) {
+        note.hidden = false;
+        note.textContent = "The shutter did not fire.";
+      } else if (state === "fired") {
+        note.hidden = false;
+        note.textContent = "Triggered.";
+      }
+    }
+
+    function paintCamera(controls, triggerState) {
+      const box = document.querySelector("#camera-controls");
+      const note = document.querySelector("#camera-controls-note");
+      const list = Array.isArray(controls) ? controls : [];
+      const focused = document.activeElement && box.contains(document.activeElement);
+      const sig = JSON.stringify(list);
+      paintTrigger(triggerState || "idle");
+      if (focused || sig === cameraSig) return;
+      cameraSig = sig;
+      box.querySelectorAll("label, select").forEach((node) => node.remove());
+      if (!list.length) {
+        if (!triggerState || triggerState === "idle") {
+          note.hidden = false;
+          note.textContent = "Connect the camera to set aperture. Trigger fires the shutter.";
+        }
+        return;
+      }
+      if (!triggerState || triggerState === "idle") note.hidden = true;
+      list.forEach((control) => {
+        const label = document.createElement("label");
+        label.textContent = control.label;
+        label.htmlFor = `cam-${control.id}`;
+        const select = document.createElement("select");
+        select.id = `cam-${control.id}`;
+        select.disabled = Boolean(control.readonly);
+        (control.choices || []).forEach((choice) => {
+          const option = document.createElement("option");
+          option.value = choice;
+          option.textContent = choice;
+          option.selected = choice === control.current;
+          select.appendChild(option);
+        });
+        select.addEventListener("change", () => setCamera(control.id, select.value));
+        box.appendChild(label);
+        box.appendChild(select);
+      });
+    }
+
+    async function setCamera(id, value) {
+      const note = document.querySelector("#camera-controls-note");
+      note.hidden = false;
+      note.textContent = "Sending that to the camera.";
+      const res = await fetch("/api/tether/camera", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, value }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        note.textContent = body.error || "The camera did not take that setting.";
+        cameraSig = "";
+        return;
+      }
+      note.hidden = true;
+      cameraSig = "";
+      paintCamera((body.camera || {}).controls || []);
+    }
+
+    async function triggerCamera() {
+      paintTrigger("firing");
+      const res = await fetch("/api/tether/trigger", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const body = await res.json();
+      if (!res.ok) paintTrigger("failed");
+      else paintTrigger((body.camera || {}).trigger || "firing");
+    }
+
+    function frameAddress(shot, full) {
+      const base = !full && shot.previewUrl ? shot.previewUrl : shot.url;
+      if (!base) return "";
+      if (String(base).startsWith("blob:")) return base;
+      const stamp = `${shot.filename || shot.originalName || shot.id}-${shot.bytes || 0}-${shot.created || ""}-${shot.version || 0}`;
+      return `${base}?v=${encodeURIComponent(stamp)}`;
+    }
+
+    const PAGE = 24;
+    let shown = PAGE;
+    const cardNodes = new Map();
+    let moreObserver = null;
+
+    function cardStamp(shot) {
+      const finished = finishedEdit(shot);
+      const crop = shot.crop ? `${shot.crop.x},${shot.crop.y},${shot.crop.w},${shot.crop.h}` : "";
+      return [
+        frameAddress(shot, false),
+        finished ? `${finished.id}:${finished.version || finished.created || finished.status || ""}` : "",
+        shot.rating, shot.role, shot.label, shot.labelTag, shot.filename, shot.vendor, shot.title, shot.sku,
+        shot.note, shot.barcode, shot.caption, shot.originalName, shot.folder, shot.preview, shot.url,
+        (shot.keywords || []).join(","), crop, queries[shot.id] || "",
+      ].join("|");
+    }
+
+    function ensureShown(id) {
+      const index = visibleShots().findIndex((shot) => shot.id === id);
+      if (index >= shown) shown = Math.ceil((index + 1) / PAGE) * PAGE;
+    }
+
+    function loadMoreIfNeeded() {
+      const more = document.querySelector("#more-shots");
+      if (!more) return;
+      if (more.getBoundingClientRect().top > window.innerHeight + 800) return;
+      const total = visibleShots().length;
+      if (shown >= total) return;
+      shown = Math.min(total, shown + PAGE);
+      render();
+    }
+
+    function watchMore() {
+      if (moreObserver) moreObserver.disconnect();
+      const more = document.querySelector("#more-shots");
+      if (!more) return;
+      moreObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMoreIfNeeded();
+      }, { rootMargin: "800px" });
+      moreObserver.observe(more);
+      requestAnimationFrame(loadMoreIfNeeded);
+    }
+
+    function render() {
+      paintFilters();
+      const rows = visibleShots();
+      if (!tetherOpened && tetherPlace && tetherPlace.shotId) ensureShown(tetherPlace.shotId);
+      if (!rows.length) {
+        const fiveOnly = filter === "5" || (filter === "all" && cameraView === "5");
+        const empty = filing() === "folder"
+          ? (shots.length ? "No photos in this view." : "Waiting for a new photo from the network.")
+          : (shots.length ? (fiveOnly ? "No five-star frames yet." : "No photos in this view.") : "Waiting for the first frame.");
+        board.innerHTML = `<p class="empty">${empty}</p>`;
+        paintTools();
+        return;
+      }
+      const page = rows.slice(0, shown);
+      const liveIds = new Set(shots.map((shot) => shot.id));
+      for (const id of [...cardNodes.keys()]) if (!liveIds.has(id)) cardNodes.delete(id);
+      const nodes = page.map((shot) => {
+        const stamp = cardStamp(shot);
+        const cached = cardNodes.get(shot.id);
+        if (cached && cached.dataset.stamp === stamp) {
+          cached.classList.toggle("selected", shot.id === selectedId);
+          return cached;
+        }
+        const query = queries[shot.id] ?? "";
+        const pill = shot.role === "label" ? "Label" : shot.role === "product" ? "Product" : shot.role === "reading" ? "Reading" : (shot.labelTag ? "Product label" : "Waiting");
+        const stars = [5, 4, 3, 2, 1].map((value) => `<button type="button" data-star="${value}" class="${Number(shot.rating) >= value ? "on" : ""}" aria-label="${value} stars">★</button>`).join("");
+        const fileMeta = shot.source === "folder"
+          ? `<div class="file-meta">${escapeHtml(shot.folder ? `${shot.folder}/` : "")}${escapeHtml(shot.originalName)}${shot.caption ? ` · ${escapeHtml(shot.caption)}` : ""}</div>`
+          : "";
+        const tagText = (shot.keywords || []).map((tag) => String(tag).toLowerCase());
+        const accessoryOn = tagText.some((tag) => ["accessory", "accessories"].includes(tag));
+        const detailOn = tagText.some((tag) => ["detail shot", "detail", "details"].includes(tag));
+        const reserved = ["accessory", "accessories", "detail shot", "detail", "details"];
+        const tagButtons = (shot.keywords || [])
+          .filter((tag) => !reserved.includes(String(tag).toLowerCase()))
+          .map((tag) => `<button type="button" data-untag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`)
+          .join("");
+        const tagBox = `<div class="card-tags"><button type="button" class="quick-tag${accessoryOn ? " on" : ""}" data-quick-tag="Accessory">Accessory</button><button type="button" class="quick-tag${detailOn ? " on" : ""}" data-quick-tag="Detail shot">Detail shot</button>${tagButtons}<form><input type="text" placeholder="Add a tag" maxlength="80" autocomplete="off" aria-label="Add a tag"><button type="submit">Add</button></form></div>`;
+        const color = shot.label ? `<div>Color · ${escapeHtml(shot.label)}</div>` : "";
+        const tagged = shot.labelTag ? `<div>Tagged label</div>` : "";
+        const mapped = shot.filename || shot.vendor || shot.label || shot.labelTag
+          ? `<div class="mapped"><span>${pill}</span>${tagged}${color}${fileMeta}<div>${escapeHtml(shot.vendor || "")}${shot.title ? ` · ${escapeHtml(shot.title)}` : ""}${shot.sku ? ` · ${escapeHtml(shot.sku)}` : ""}</div>${shot.barcode ? `<div>Barcode ${escapeHtml(shot.barcode)}</div>` : ""}${shot.filename ? `<div>${escapeHtml(shot.filename)}</div>` : ""}${shot.note ? `<div>${escapeHtml(shot.note)}</div>` : ""}</div>`
+          : `<div class="mapped"><span>${pill}</span>${fileMeta}${shot.note ? `<div>${escapeHtml(shot.note)}</div>` : ""}</div>`;
+        const crop = shot.crop && Number(shot.crop.w) > 0 ? shot.crop : null;
+        const picture = shot.preview && shot.url
+          ? `<div class="photo${crop ? " cropped" : ""}"${crop ? ` data-x="${crop.x}" data-y="${crop.y}" data-w="${crop.w}" data-h="${crop.h}"` : ""}><img src="${frameAddress(shot, false)}" data-full="${frameAddress(shot, true)}" alt="" loading="lazy"></div>`
+          : `<div class="raw">${shot.raw ? "Raw" : "File"} ${escapeHtml(shot.originalName || "")}. ${shot.label ? `Color: ${escapeHtml(shot.label)}.` : ""} ${shot.rating == null ? "No star rating in the file." : ""}</div>`;
+        const finished = finishedEdit(shot);
+        const editPicture = finished
+          ? `<button type="button" class="edit-shot" data-edit="${finished.id}" aria-label="Open ${escapeHtml(finished.filename)}">
+              <img src="/edit-thumb/${finished.id}?v=${encodeURIComponent(finished.version || finished.created || finished.status)}" data-full="${finished.url}?v=${encodeURIComponent(finished.version || finished.created || finished.status)}" alt="">
+              <span class="cap">Edit</span>
+            </button>`
+          : "";
+        const manual = `
+              <label for="q-${shot.id}">Pick a product</label>
+              <input id="q-${shot.id}" type="text" value="${escapeHtml(query)}" placeholder="Title, brand, or SKU. Starts the series." autocomplete="off" data-id="${shot.id}">
+              <ul class="hits" hidden></ul>`;
+        const cropButton = shot.preview && shot.url
+          ? `<button type="button" class="secondary" data-crop="${shot.id}">${crop ? "Cropped" : "Crop"}</button>`
+          : "";
+        const quickButton = shot.preview || shot.url
+          ? `<button type="button" data-quick-edit="${shot.id}">Quick edit</button>`
+          : "";
+        const action = filing() === "folder"
+          ? `${quickButton}${cropButton}<button type="button" class="secondary" data-read="${shot.id}">Scan barcode</button>`
+          : `${quickButton}${cropButton}<button type="button" data-label="${shot.id}">Scan barcode</button><button type="button" class="secondary" data-hide="${shot.id}">Remove</button>`;
+        const template = document.createElement("template");
+        template.innerHTML = `
+          <article data-id="${shot.id}" data-stamp="${escapeHtml(stamp)}" class="${shot.id === selectedId ? "selected" : ""}">
+            <div class="shot-row">
+              <div class="frame${editPicture ? " pair" : ""}">${picture}${editPicture}</div>
+              <div class="rate" aria-label="Stars">${stars}</div>
+            </div>
+            ${tagBox}
+            <div class="finder">
+              ${manual}
+              ${mapped}
+              ${action}
+            </div>
+          </article>`;
+        const article = template.content.firstElementChild;
+        bindCard(article);
+        cardNodes.set(shot.id, article);
+        return article;
+      });
+      const current = [...board.querySelectorAll(":scope > article")];
+      const same = current.length === nodes.length && current.every((node, index) => node === nodes[index]);
+      if (!same) board.replaceChildren(...nodes);
+      const oldMore = document.querySelector("#more-shots");
+      if (oldMore) oldMore.remove();
+      if (page.length < rows.length) {
+        const more = document.createElement("p");
+        more.id = "more-shots";
+        more.className = "empty";
+        more.textContent = "Loading more photos";
+        board.appendChild(more);
+      }
+      watchMore();
+      paintCardCrops();
+      paintTools();
+    }
+
+    function bindCard(article) {
+      article.querySelectorAll("button[data-quick-tag]").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const article = button.closest("article");
+          const shot = article && shots.find((item) => item.id === article.dataset.id);
+          if (!shot) return;
+          const label = button.dataset.quickTag || "";
+          const words = label.toLowerCase() === "accessory"
+            ? ["accessory", "accessories"]
+            : ["detail shot", "detail", "details"];
+          const existing = (shot.keywords || []).find((tag) => words.includes(String(tag).toLowerCase()));
+          tagShot(shot.id, existing ? { untag: existing } : { tag: label });
+        });
+      });
+      article.querySelectorAll("button[data-quick-edit]").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          openQuickEdit(button.dataset.quickEdit);
+        });
+      });
+      article.querySelectorAll("button[data-crop]").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          openCrop(button.dataset.crop);
+        });
+      });
+      article.querySelectorAll("button[data-label]").forEach((button) => {
+        button.addEventListener("click", () => forceLabel(button.dataset.label));
+      });
+      article.querySelectorAll("button[data-hide]").forEach((button) => {
+        button.addEventListener("click", () => hideShot(button.dataset.hide));
+      });
+      article.querySelectorAll("button[data-read]").forEach((button) => {
+        button.addEventListener("click", () => readFolder(button.dataset.read));
+      });
+      article.querySelectorAll("input[data-id]").forEach((input) => {
+        input.addEventListener("input", () => search(input));
+        input.addEventListener("focus", () => search(input));
+      });
+      const addTag = (form) => {
+        const input = form.querySelector("input");
+        const tag = input.value.trim();
+        const article = form.closest("article");
+        if (!tag || !article) return;
+        tagShot(article.dataset.id, { tag });
+      };
+      article.querySelectorAll(".card-tags form").forEach((form) => {
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          addTag(form);
+        });
+        form.querySelector("button").addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          addTag(form);
+        });
+      });
+      article.querySelectorAll(".card-tags button[data-untag]").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const article = button.closest("article");
+          if (article) tagShot(article.dataset.id, { untag: button.dataset.untag });
+        });
+      });
+      article.querySelectorAll("button[data-star]").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const card = button.closest("article");
+          if (card) rateShot(card.dataset.id, Number(button.dataset.star));
+        });
+      });
+      article.addEventListener("click", (event) => {
+        const img = event.target.closest("img");
+        if (img && article.contains(img)) {
+          if (!img.closest("[data-edit]")) {
+            selectedId = article.dataset.id;
+            board.querySelectorAll("article").forEach((el) => {
+              el.classList.toggle("selected", el.dataset.id === selectedId);
+            });
+            paintTools();
+          }
+          openZoom(img.dataset.full || img.currentSrc || img.src, img.alt);
+          return;
+        }
+        const opener = event.target.closest("[data-edit]");
+        if (opener) {
+          openId = opener.dataset.edit;
+          paintViewer();
+          return;
+        }
+        if (event.target.closest("input, button, ul")) return;
+        selectedId = article.dataset.id;
+        render();
+      });
+    }
+
+    async function tagShot(id, fields) {
+      const shot = shots.find((item) => item.id === id);
+      if (!shot) return;
+      const url = shot.source === "folder" ? "/api/tether/folder/mark" : "/api/tether/mark";
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...fields }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        document.querySelector("#tool-note").textContent = body.error || "Could not update that tag.";
+        return;
+      }
+      const keywords = Array.isArray(body.keywords) ? body.keywords : shot.keywords;
+      shots = shots.map((item) => item.id === id ? { ...item, ...body, keywords } : item);
+      if (filing() === "folder") folderStamp = "";
+      render();
+    }
+
+    async function rateShot(id, rating) {
+      const shot = shots.find((item) => item.id === id);
+      if (!shot || !rating) return;
+      const next = shot.rating === rating ? 0 : rating;
+      const url = shot.source === "folder" ? "/api/tether/folder/mark" : "/api/tether/mark";
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, rating: next }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        document.querySelector("#tool-note").textContent = body.error || "Could not set that star rating.";
+        return;
+      }
+      shots = shots.map((item) => item.id === id ? { ...item, rating: body.rating ?? null } : item);
+      if (filing() === "folder") folderStamp = "";
+      selectedId = id;
+      render();
+    }
+
+    async function markCapture(fields) {
+      if (!selectedId) return;
+      const note = document.querySelector("#tool-note");
+      const res = await fetch("/api/tether/mark", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: selectedId, ...fields }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        note.textContent = body.error || "Could not update that frame.";
+        return;
+      }
+      note.textContent = "Keys 1–5 rate the selected frame. [ and ] turn it. Stars, colors, and tags are written beside the file for Capture One.";
+      shots = shots.map((shot) => shot.id === body.id ? { ...shot, ...body } : shot);
+      render();
+    }
+
+    async function search(input) {
+      const id = input.dataset.id;
+      queries[id] = input.value;
+      const list = input.parentElement.querySelector(".hits");
+      const q = input.value.trim();
+      if (q.length < 2) {
+        list.hidden = true;
+        list.innerHTML = "";
+        return;
+      }
+      const res = await fetch(`/api/tether/products?q=${encodeURIComponent(q)}`);
+      const body = await res.json();
+      if (!res.ok) {
+        list.hidden = false;
+        list.innerHTML = `<li><button type="button">${escapeHtml(body.error || "Search failed")}</button></li>`;
+        return;
+      }
+      const rows = body.products || [];
+      if (!rows.length) {
+        list.hidden = false;
+        list.innerHTML = `<li><button type="button">No matching product</button></li>`;
+        return;
+      }
+      list.hidden = false;
+      list.innerHTML = rows.map((row, index) => {
+        const variant = row.variant && row.variant !== "Default Title" ? row.variant : "";
+        const bits = [
+          `<strong>${escapeHtml(row.title || "")}</strong>`,
+          variant ? `<strong>${escapeHtml(variant)}</strong>` : "",
+          escapeHtml(row.vendor || ""),
+          row.sku ? escapeHtml(row.sku) : "",
+        ].filter(Boolean);
+        return `
+        <li><button type="button" data-index="${index}">
+          ${bits.join(" · ")}
+        </button></li>`;
+      }).join("");
+      list.querySelectorAll("button").forEach((button) => {
+        const index = Number(button.dataset.index);
+        if (Number.isNaN(index) || !rows[index]) return;
+        button.addEventListener("click", () => choose(id, rows[index]));
+      });
+    }
+
+    async function choose(id, row) {
+      const res = await fetch(filing() === "folder" ? "/api/tether/folder/assign" : "/api/tether/assign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, productId: row.productId, sku: row.sku }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        const input = document.querySelector(`#q-${CSS.escape(id)}`);
+        if (input) input.placeholder = body.error || "Could not map that product";
+        return;
+      }
+      if (filing() === "folder") {
+        applyFolder(body);
+        return;
+      }
+      queries[id] = `${row.vendor} ${row.title} ${row.sku || ""}`.trim();
+      if (body.reference) showReference(body.reference);
+      await refresh();
+    }
+
+    async function forceLabel(id) {
+      const res = await fetch("/api/tether/label", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const body = await res.json();
+      if (!res.ok) return;
+      if (body.reference) showReference(body.reference);
+      await refresh();
+    }
+
+    async function hideShot(id) {
+      const res = await fetch("/api/tether/hide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) return;
+      await refresh();
+    }
+
+    function showReference(reference) {
+      if (!reference || !reference.vendor) {
+        seriesEl.textContent = "No series yet";
+        seriesNote.textContent = "Shoot a barcode or pick a product. The frames after it take that name.";
+        return;
+      }
+      seriesEl.textContent = reference.title || reference.vendor;
+      const bits = [reference.vendor, reference.sku, reference.barcode ? `barcode ${reference.barcode}` : ""].filter(Boolean);
+      seriesNote.textContent = bits.join(" · ");
+    }
+
+    function watchText(share) {
+      const host = location.origin;
+      const ip = new URL(host).hostname;
+      const folderUrl = `${host}/dav`;
+      const windows = (share && share.windows) || `\\\\${ip}\\tether-studio`;
+      return `${folderUrl}\n${windows}\n\nPaste the first address into the Mac's Connect to Server box.\n\nFrom that computer, a script can send a folder here:\ncurl -O ${host}/watch-folder.py\npython3 watch-folder.py "/path/to/folder" ${host}`;
+    }
+
+    function applyFolder(body) {
+      const next = body.shots || [];
+      folderStamp = next.map((shot) => [shot.id, shot.rating, shot.label, shot.labelTag, shot.role, shot.filename, shot.note, (shot.keywords || []).join(","), shot.crop ? `${shot.crop.x},${shot.crop.y},${shot.crop.w},${shot.crop.h}` : ""].join("|")).join("\n");
+      const info = body.folder || {};
+      const counts = info.counts || {};
+      const computers = (info.computers || []).join(", ");
+      const where = info.local ? ` in ${info.path}` : (computers ? ` from ${computers}` : "");
+      folderMeta.textContent = `${counts.files || 0} photos${where} · ${counts.fiveStar || 0} five-star · ${counts.labeled || 0} labeled.`;
+      const current = document.querySelector("#folder-current");
+      if (info.local) {
+        activeFolder = info.path || "";
+        current.textContent = activeFolder;
+      } else {
+        activeFolder = "";
+        current.textContent = location.origin + "/dav";
+      }
+      document.querySelector("#watch-cmds").textContent = watchText(info.share);
+      if (body.reference) showReference(body.reference);
+      const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches("main input");
+      const opening = !tetherOpened;
+      const previous = new Set(shots.map((shot) => shot.id));
+      const arrived = next.filter((shot) => !previous.has(shot.id));
+      shots = next;
+      paintFilters();
+      if (!opening && arrived.length) selectedId = [...arrived].sort(byNewest)[0].id;
+      if (!typing) {
+        render();
+        if (opening) {
+          tetherOpened = true;
+          if (tetherPlace && tetherPlace.shotId) holdPlace(tetherPlace.shotId, Number(tetherPlace.delta));
+        } else if (arrived.length) showNewest();
+      }
+    }
+
+    async function refreshFolder() {
+      const res = await fetch("/api/tether/folder");
+      const body = await res.json();
+      if (!res.ok || filing() !== "folder") return;
+      const next = body.shots || [];
+      const stamp = next.map((shot) => [shot.id, shot.rating, shot.label, shot.labelTag, shot.role, shot.filename, shot.note, (shot.keywords || []).join(","), shot.crop ? `${shot.crop.x},${shot.crop.y},${shot.crop.w},${shot.crop.h}` : ""].join("|")).join("\n");
+      if (stamp === folderStamp) return;
+      applyFolder(body);
+    }
+
+    async function chooseFolder(path) {
+      const res = await fetch("/api/tether/folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: path || "" }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        folderMeta.textContent = body.error || "That folder cannot be used.";
+        return;
+      }
+      folderStamp = "";
+      shots = [];
+      applyFolder(body);
+    }
+
+    async function readFolder(id) {
+      const res = await fetch("/api/tether/folder/read", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        folderMeta.textContent = body.error || "Could not read that frame.";
+        return;
+      }
+      applyFolder(body);
+    }
+
+    function filing() {
+      return mode === "camera" ? "camera" : "folder";
+    }
+
+    function setMode(next) {
+      shown = PAGE;
+      mode = next === "phone" ? "phone" : next === "folder" ? "folder" : "camera";
+      document.body.classList.toggle("phone", mode === "phone");
+      document.querySelector("#mode-camera").classList.toggle("on", mode === "camera");
+      document.querySelector("#mode-folder").classList.toggle("on", mode === "folder");
+      document.querySelector("#mode-phone").classList.toggle("on", mode === "phone");
+      folderBar.hidden = filing() !== "folder";
+      document.querySelector("#phone-scan").hidden = mode !== "phone";
+      document.querySelector("#studio").classList.add("camera");
+      document.querySelector("#drawer-camera").hidden = mode !== "camera";
+      document.querySelector("#watch-cmds").textContent = watchText();
+      lede.textContent = mode === "phone"
+        ? "The folder open on this computer. Select a frame, then scan a barcode or search the product."
+        : mode === "folder"
+          ? "Open the network folder from another computer, or choose a folder on this one. A barcode on the frame is the label, and the five-star frames after it take that product."
+          : "Shoot a barcode label, or pick a product on a frame. The frames after that one take its name.";
+      const address = mode === "phone" ? "/tether?mode=phone" : "/tether";
+      if (`${location.pathname}${location.search}` !== address) history.replaceState(null, "", address);
+      if (filing() === "folder") refreshFolder();
+      else refresh();
+    }
+
+    async function scanBarcodePhoto(file) {
+      if (!file) return;
+      if (!selectedId) {
+        folderMeta.textContent = "Select one photo, then scan the barcode.";
+        return;
+      }
+      folderMeta.textContent = "Reading the barcode.";
+      const data = new FormData();
+      data.append("file", file, file.name || "barcode.jpg");
+      const res = await fetch("/api/tether/folder/scan", { method: "POST", body: data });
+      const body = await res.json();
+      if (!res.ok) {
+        folderMeta.textContent = body.error || "No barcode in that photo.";
+        return;
+      }
+      const product = body.product || {};
+      const named = await fetch("/api/tether/folder/name", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [selectedId], productId: product.productId, sku: product.sku }),
+      });
+      const namedBody = await named.json();
+      if (!named.ok) {
+        folderMeta.textContent = namedBody.error || "Could not name that photo.";
+        return;
+      }
+      applyFolder(namedBody);
+      const label = `${product.vendor || ""} ${product.title || ""}`.trim();
+      if (label) folderMeta.textContent = `${label}. ${folderMeta.textContent}`;
+    }
+
+    async function refresh() {
+      if (mode !== "camera") return;
+      const active = document.activeElement;
+      const typing = active && active.matches && active.matches("input[type=text]");
+      const res = await fetch("/api/tether");
+      const body = await res.json();
+      if (!res.ok) return;
+      const camera = body.camera || {};
+      cameraNote.textContent = camera.ready
+        ? (camera.message || "Camera tethered.")
+        : (camera.message || "Camera is not connected.");
+      paintCamera(camera.controls || [], camera.trigger);
+      showReference(body.reference);
+      const next = body.shots || [];
+      const stamp = (shot) => [shot.id, shot.role, shot.filename, shot.note, shot.barcode, shot.rating, shot.label, (shot.keywords || []).join(","), shot.version, shot.crop ? `${shot.crop.x},${shot.crop.y},${shot.crop.w},${shot.crop.h}` : ""].join("|");
+      const same = next.length === shots.length && next.every((shot, i) => stamp(shot) === stamp(shots[i]));
+      const opening = !tetherOpened;
+      const previous = new Set(shots.map((shot) => shot.id));
+      const arrived = next.filter((shot) => !previous.has(shot.id));
+      shots = next;
+      if (!opening && arrived.length) selectedId = [...arrived].sort(byNewest)[0].id;
+      else if (!shots.some((shot) => shot.id === selectedId)) selectedId = shots[0] ? [...shots].sort(byNewest)[0].id : "";
+      if (!typing && !same) {
+        render();
+        if (opening) {
+          tetherOpened = true;
+          if (tetherPlace && tetherPlace.shotId) holdPlace(tetherPlace.shotId, Number(tetherPlace.delta));
+        } else if (arrived.length) showNewest();
+      } else paintTools();
+    }
+
+    document.querySelector("#connect").addEventListener("click", async () => {
+      cameraNote.textContent = "Connecting the camera.";
+      const res = await fetch("/api/tether/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const body = await res.json();
+      const camera = body.camera || {};
+      cameraNote.textContent = camera.message || body.error || "";
+    });
+
+    document.querySelector("#mode-camera").addEventListener("click", () => setMode("camera"));
+    document.querySelector("#mode-folder").addEventListener("click", () => setMode("folder"));
+    document.querySelector("#mode-phone").addEventListener("click", () => setMode("phone"));
+    document.querySelector("#folder-choose").addEventListener("click", async () => {
+      const button = document.querySelector("#folder-choose");
+      button.disabled = true;
+      button.textContent = "Choose a folder in the window";
+      try {
+        const res = await fetch("/api/tether/folder/pick", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: activeFolder }),
+        });
+        const body = await res.json();
+        if (!res.ok) {
+          folderMeta.textContent = body.error || "The folder window could not open.";
+          return;
+        }
+        if (body.path) await chooseFolder(body.path);
+      } finally {
+        button.disabled = false;
+        button.textContent = "Choose folder";
+      }
+    });
+    document.querySelector("#folder-watched").addEventListener("click", () => chooseFolder(""));
+    document.querySelector("#trigger").addEventListener("click", () => triggerCamera());
+    document.querySelector("#phone-scan").addEventListener("click", () => {
+      document.querySelector("#phone-camera").click();
+    });
+    document.querySelector("#phone-camera").addEventListener("change", () => {
+      const input = document.querySelector("#phone-camera");
+      const file = input.files && input.files[0];
+      input.value = "";
+      scanBarcodePhoto(file);
+    });
+    document.querySelector("#edit-pass").addEventListener("click", async () => {
+      const note = document.querySelector("#edit-note");
+      const named = shots.filter((shot) => isNamed(shot) && (shot.preview || shot.url));
+      const fresh = named.filter((shot) => !hasEdit(shot));
+      if (!fresh.length) {
+        note.textContent = named.length ? "Those named photos are already on the Edits page." : "No named photos in this view.";
+        return;
+      }
+      note.textContent = fresh.length === 1 ? "Moving 1 named photo." : `Moving ${fresh.length} named photos.`;
+      const res = await fetch("/api/edits/pass", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: fresh.map((shot) => shot.id) }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        note.textContent = body.error || "Could not move those photos.";
+        return;
+      }
+      if (Array.isArray(body.edits)) edits = body.edits;
+      const count = (body.placed || []).length;
+      const missed = (body.skipped || []).length;
+      const moved = count === 1 ? "1 named photo is on the Edits page." : `${count} named photos are on the Edits page.`;
+      note.textContent = `${moved}${missed ? ` ${missed} stayed here.` : ""}`;
+      paintEditFlag(edits);
+    });
+    document.querySelector("#edit-five").addEventListener("click", () => {
+      const stars = shots.filter((shot) => shot.rating === 5);
+      const fresh = stars.filter((shot) => !hasEdit(shot));
+      if (!fresh.length) {
+        document.querySelector("#edit-note").textContent = stars.length
+          ? "Those five-star frames already have an edit."
+          : "No five-star frames.";
+        return;
+      }
+      sendEdits(fresh, "No five-star frames.", null, stars.length - fresh.length);
+    });
+    document.querySelector("#edit-active").addEventListener("click", () => {
+      const shot = selectedShot();
+      sendEdits(shot ? [shot] : [], "Select a frame first.");
+    });
+    document.querySelector("#edit-tagged").addEventListener("click", () => {
+      const tag = (selectedEditTag || document.querySelector("#edit-tag-search").value).trim();
+      const rows = framesForTag(tag);
+      if (!tag) {
+        document.querySelector("#edit-note").textContent = "Choose a tag.";
+        return;
+      }
+      if (!rows.length) {
+        document.querySelector("#edit-note").textContent = "No frames have that tag.";
+        return;
+      }
+      const key = tag.toLowerCase();
+      const choice = ["detail shot", "detail", "details"].includes(key)
+        ? "detail"
+        : ["accessory", "accessories"].includes(key)
+          ? "accessory"
+          : "current";
+      const count = rows.length === 1 ? "1 photo" : `${rows.length} photos`;
+      openPromptEdit(rows, `${count} tagged ${tag}`, choice);
+    });
+    document.querySelector("#edit-tag-search").addEventListener("input", () => {
+      selectedEditTag = "";
+      paintEditTags();
+    });
+    document.querySelector("#edit-tag-search").addEventListener("focus", () => paintEditTags());
+    document.querySelectorAll("#rate-row button").forEach((button) => {
+      button.addEventListener("click", () => markCapture({ rating: Number(button.dataset.rate) }));
+    });
+    document.querySelectorAll("#color-row button").forEach((button) => {
+      button.addEventListener("click", () => markCapture({ color: button.dataset.color }));
+    });
+    document.querySelector("#tag-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.querySelector("#tag-input");
+      const tag = input.value.trim();
+      if (!tag) return;
+      input.value = "";
+      markCapture({ tag });
+    });
+    document.querySelectorAll("#turn-row button").forEach((button) => {
+      button.addEventListener("click", () => markCapture({ turn: Number(button.dataset.turn) }));
+    });
+    document.querySelector("#view-row").addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-filter], button[data-view]");
+      if (!button) return;
+      chooseFilter(button.dataset.filter || button.dataset.view);
+    });
+    document.querySelector("#viewer-image").addEventListener("click", (event) => {
+      event.stopPropagation();
+      openZoom(event.currentTarget.currentSrc || event.currentTarget.src, event.currentTarget.alt);
+    });
+    document.querySelector("#viewer-close").addEventListener("click", closeViewer);
+    viewer.addEventListener("click", (event) => {
+      if (event.target === viewer) closeViewer();
+    });
+    zoomImage.addEventListener("click", toggleZoomPoint);
+    zoom.addEventListener("click", (event) => {
+      if (event.target === zoom || event.target === zoomStage) closeZoom();
+    });
+    document.querySelector("#zoom-close").addEventListener("click", (event) => {
+      event.stopPropagation();
+      closeZoom();
+    });
+    cropBox.addEventListener("pointerdown", (event) => {
+      if (cropLayer.hidden || !cropDraft) return;
+      const handle = event.target.dataset.handle || "";
+      const corner = ["nw", "ne", "sw", "se"].includes(handle);
+      if (!corner && !event.target.closest("#crop-box")) return;
+      cropDrag = {
+        handle: corner ? handle : "move",
+        start: cropPoint(event.clientX, event.clientY),
+        origin: { ...cropDraft },
+      };
+      cropBox.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    cropBox.addEventListener("pointermove", (event) => {
+      if (!cropDrag || !cropDraft) return;
+      const point = cropPoint(event.clientX, event.clientY);
+      const dx = point.x - cropDrag.start.x;
+      const dy = point.y - cropDrag.start.y;
+      const origin = cropDrag.origin;
+      const min = 0.04;
+      let { x, y, w, h } = origin;
+      if (cropDrag.handle === "move") {
+        cropDraft = {
+          x: Math.min(Math.max(0, origin.x + dx), 1 - origin.w),
+          y: Math.min(Math.max(0, origin.y + dy), 1 - origin.h),
+          w: origin.w,
+          h: origin.h,
+        };
+        placeCropBox();
+        return;
+      }
+      if (cropLocked) {
+        cropDraft = resizeRatioFromCorner(cropDrag.handle, origin, point);
+        document.querySelector("#crop-size").value = String(Math.round(cropScale(cropDraft) * 100));
+        placeCropBox();
+        return;
+      } else {
+        if (cropDrag.handle.includes("w")) {
+          x = Math.max(0, Math.min(origin.x + dx, origin.x + origin.w - min));
+          w = origin.x + origin.w - x;
+        }
+        if (cropDrag.handle.includes("e")) w = Math.min(1 - origin.x, Math.max(min, origin.w + dx));
+        if (cropDrag.handle.includes("n")) {
+          y = Math.max(0, Math.min(origin.y + dy, origin.y + origin.h - min));
+          h = origin.y + origin.h - y;
+        }
+        if (cropDrag.handle.includes("s")) h = Math.min(1 - origin.y, Math.max(min, origin.h + dy));
+      }
+      cropDraft = { x, y, w, h };
+      placeCropBox();
+    });
+    cropBox.addEventListener("pointerup", () => { cropDrag = null; });
+    cropBox.addEventListener("pointercancel", () => { cropDrag = null; });
+    window.addEventListener("resize", () => { if (!cropLayer.hidden) placeCropBox(); });
+    document.querySelector("#crop-ratio").addEventListener("click", () => applyTwoThree());
+    document.querySelector("#crop-size").addEventListener("input", () => {
+      if (!cropDraft) return;
+      const center = { x: cropDraft.x + cropDraft.w / 2, y: cropDraft.y + cropDraft.h / 2 };
+      cropDraft = ratioBox(center, Number(document.querySelector("#crop-size").value) / 100);
+      placeCropBox();
+    });
+    document.querySelector("#crop-cancel").addEventListener("click", closeCrop);
+    document.querySelector("#crop-apply").addEventListener("click", async () => {
+      if (!cropShotId || !cropDraft) return;
+      const button = document.querySelector("#crop-apply");
+      button.disabled = true;
+      button.textContent = "Saving";
+      const id = cropShotId;
+      const draft = { ...cropDraft };
+      closeCrop();
+      await saveCrop(id, draft);
+      button.disabled = false;
+      button.textContent = "Apply";
+    });
+    document.querySelector("#crop-clear").addEventListener("click", async () => {
+      if (!cropShotId) return;
+      const id = cropShotId;
+      closeCrop();
+      await saveCrop(id, null);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (!quickEdit.hidden) {
+        if (event.key === "Escape") {
+          closeQuickEdit();
+          event.preventDefault();
+        }
+        return;
+      }
+      if (!cropLayer.hidden) {
+        if (event.key === "Escape") {
+          closeCrop();
+          event.preventDefault();
+        }
+        return;
+      }
+      if (!zoom.hidden) {
+        if (event.key === "Escape") {
+          closeZoom();
+          event.preventDefault();
+        }
+        return;
+      }
+      if (!viewer.hidden && event.key === "Escape") {
+        closeViewer();
+        event.preventDefault();
+        return;
+      }
+      if (mode !== "camera" || !viewer.hidden) return;
+      const target = event.target;
+      if (target && target.matches && target.matches("input, textarea")) return;
+      if (event.key === " " || event.code === "Space") {
+        if (target.matches("input, textarea, select, button")) return;
+        triggerCamera();
+      } else if (event.key >= "1" && event.key <= "5") markCapture({ rating: Number(event.key) });
+      else if (event.key === "0") markCapture({ rating: 0 });
+      else if (event.key === "[") markCapture({ turn: -90 });
+      else if (event.key === "]") markCapture({ turn: 90 });
+      else return;
+      event.preventDefault();
+    });
+    document.querySelector(".filters").addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-filter], button[data-view]");
+      if (!button) return;
+      chooseFilter(button.dataset.filter || button.dataset.view);
+    });
+    window.addEventListener("pagehide", savePlace);
+    window.addEventListener("scroll", () => {
+      loadMoreIfNeeded();
+      if (!tetherOpened || holdingPlace) return;
+      clearTimeout(placeTimer);
+      placeTimer = setTimeout(savePlace, 150);
+    }, { passive: true });
+    setMode(mode);
+    refreshEdits();
+    setInterval(() => {
+      refreshEdits();
+      if (filing() === "folder") refreshFolder();
+      else refresh();
+    }, 2000);
+  </script>
+</body>
+</html>

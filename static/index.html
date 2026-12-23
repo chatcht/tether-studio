@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>shot type</title>
+  <style>
+    :root {
+      --bg: #efece6;
+      --ink: #1c1915;
+      --muted: #6d665c;
+      --line: #d7d0c4;
+      --paper: #f7f4ee;
+      --human: #8c3b2a;
+      --human-bg: #f3e4df;
+      --flat: #245743;
+      --flat-bg: #e3eee8;
+      --unclear: #6a5420;
+      --unclear-bg: #f3ead4;
+      --danger: #8c3b2a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    button, input, label { font-family: ui-sans-serif, system-ui, sans-serif; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-end;
+      padding: 28px 32px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      font-size: 34px;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      margin: 0 0 6px;
+    }
+    .lede { margin: 0; max-width: 46rem; color: var(--muted); font-size: 17px; line-height: 1.4; }
+    .catalog {
+      text-align: right;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .catalog strong {
+      display: block;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--ink);
+    }
+    main {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: calc(100vh - 108px);
+    }
+    aside {
+      border-right: 1px solid var(--line);
+      padding: 22px 22px 40px;
+      position: sticky;
+      top: 0;
+      align-self: start;
+      max-height: 100vh;
+      overflow: auto;
+    }
+    .section-label {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    .models { display: flex; flex-direction: column; gap: 8px; margin-bottom: 22px; }
+    .model {
+      display: grid;
+      grid-template-columns: 16px 1fr;
+      gap: 8px 10px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      padding: 10px 12px 12px;
+      cursor: pointer;
+    }
+    .model:has(input:checked) { border-color: var(--ink); }
+    .model input { margin-top: 3px; accent-color: var(--ink); }
+    .model-name { font-size: 16px; }
+    .model-price {
+      float: right;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .model-note {
+      grid-column: 2;
+      margin: 0;
+      color: var(--muted);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .run-row { display: flex; gap: 8px; align-items: end; margin-bottom: 10px; }
+    label.field { display: flex; flex-direction: column; gap: 6px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; color: var(--muted); }
+    input[type="number"] {
+      width: 88px;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 16px;
+    }
+    button {
+      background: var(--ink);
+      color: var(--paper);
+      border: 0;
+      padding: 11px 16px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    button:disabled { opacity: 0.45; cursor: default; }
+    button.working:disabled { opacity: 1; color: var(--muted); cursor: wait; }
+    #refresh-note.busy { color: var(--ink); }
+    #refresh-note.done { color: var(--flat); }
+    .check {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 13px;
+      margin: 14px 0 8px;
+    }
+    .check input { accent-color: var(--ink); }
+    .hint, .banner {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .banner {
+      border: 1px solid var(--line);
+      background: var(--unclear-bg);
+      color: var(--unclear);
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+    .banner code { font-size: 11px; }
+    .caution { color: var(--human); margin-top: 8px; }
+    section.board { padding: 22px 28px 48px; }
+    .run-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: baseline;
+      margin: 8px 0 14px;
+    }
+    .run-head h2 { font-size: 22px; font-weight: 500; margin: 0; }
+    .run.needs h2 { color: var(--unclear); }
+    .stats {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    article.card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+    article.card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: contain;
+      background: #fff;
+    }
+    .card-body { padding: 10px 12px 14px; }
+    .pill {
+      display: inline-block;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      margin-bottom: 8px;
+    }
+    .pill.on_human { background: var(--human-bg); color: var(--human); }
+    .pill.flat { background: var(--flat-bg); color: var(--flat); }
+    .pill.unclear, .pill.pending, .pill.error { background: var(--unclear-bg); color: var(--unclear); }
+    .card h3 { font-size: 18px; font-weight: 500; margin: 0 0 2px; line-height: 1.2; }
+    .meta, .note, .costline {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .note { color: var(--ink); margin: 8px 0 0; }
+    .costline { margin-top: 8px; }
+    a { color: inherit; }
+    .empty {
+      font-size: 18px;
+      color: var(--muted);
+      padding: 24px 0;
+    }
+    @media (max-width: 860px) {
+      header { flex-direction: column; align-items: flex-start; padding: 20px; }
+      .catalog { text-align: left; }
+      main { grid-template-columns: 1fr; }
+      aside { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>shot type</h1>
+      <p class="lede">First image of every product that has one. The model says whether that photo was shot on a human, or is a flat with no human.</p>
+    </div>
+    <div class="catalog">
+      With images
+      <strong id="count">—</strong>
+      <span id="saved-count"></span>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <div id="key-banner" class="banner" hidden></div>
+      <p class="section-label">Model</p>
+      <div id="models" class="models"></div>
+      <p class="section-label">Test run</p>
+      <div class="run-row">
+        <label class="field">How many
+          <input id="limit" type="number" min="1" value="6" inputmode="numeric">
+        </label>
+        <button id="run" type="button">Run</button>
+        <button id="stop" type="button" class="secondary" hidden>Stop</button>
+      </div>
+      <p class="hint">Needs reclass come first. Then photos that have never been saved, in brand, then title order.</p>
+      <label class="check"><input id="save-check" type="checkbox" checked> Save this batch</label>
+      <button id="save" type="button" class="secondary">Save</button>
+      <p id="save-note" class="hint"></p>
+      <p id="caution" class="hint caution" hidden></p>
+      <p class="hint" style="margin-top:18px"><button id="refresh" type="button" class="secondary">Reload catalog</button></p>
+      <p id="refresh-note" class="hint" aria-live="polite"></p>
+    </aside>
+    <section class="board" id="board">
+      <p class="empty" id="empty">Loading the catalog.</p>
+    </section>
+  </main>
+  <script>
+    const state = {
+      products: [],
+      models: [],
+      running: false,
+      stop: false,
+      runs: [],
+      saved: {},
+    };
+
+    const countEl = document.querySelector("#count");
+    const modelsEl = document.querySelector("#models");
+    const board = document.querySelector("#board");
+    const empty = document.querySelector("#empty");
+    const limitEl = document.querySelector("#limit");
+    const runBtn = document.querySelector("#run");
+    const stopBtn = document.querySelector("#stop");
+    const refreshBtn = document.querySelector("#refresh");
+    const refreshNote = document.querySelector("#refresh-note");
+    const keyBanner = document.querySelector("#key-banner");
+    const caution = document.querySelector("#caution");
+    const saveBtn = document.querySelector("#save");
+    const saveCheck = document.querySelector("#save-check");
+    const saveNote = document.querySelector("#save-note");
+    const savedCountEl = document.querySelector("#saved-count");
+
+    function money(n) {
+      if (n == null || Number.isNaN(n)) return "—";
+      if (n < 0.01) return `$${n.toFixed(4)}`;
+      return `$${n.toFixed(3)}`;
+    }
+
+    function selectedModel() {
+      const id = document.querySelector("input[name=model]:checked")?.value;
+      return state.models.find((m) => m.id === id) || state.models[0];
+    }
+
+    function renderModels() {
+      modelsEl.innerHTML = state.models.map((m, i) => `
+        <label class="model">
+          <input type="radio" name="model" value="${m.id}" ${i === 0 ? "checked" : ""}>
+          <div>
+            <span class="model-price">$${m.input_per_m} / $${m.output_per_m}</span>
+            <div class="model-name">${m.name}</div>
+          </div>
+          <p class="model-note">${m.note}</p>
+        </label>
+      `).join("");
+      modelsEl.querySelectorAll("input").forEach((input) => {
+        input.addEventListener("change", updateCaution);
+      });
+      updateCaution();
+    }
+
+    function updateCaution() {
+      const model = selectedModel();
+      if (model && model.id === "openai/gpt-5.4-image-2") {
+        caution.hidden = false;
+        caution.textContent = "Image 2 is priced like an image generator. Run a handful first and read the cost on each card before a larger set.";
+      } else {
+        caution.hidden = true;
+      }
+    }
+
+    function sliceCount() {
+      const n = Math.max(1, Math.floor(Number(limitEl.value) || 1));
+      const max = Math.max(1, state.products.length || n);
+      return Math.min(n, max);
+    }
+
+    function labelText(label) {
+      if (label === "on_human") return "On a human";
+      if (label === "flat") return "Flat";
+      if (label === "pending") return "Reading";
+      if (label === "error") return "Failed";
+      return "Unclear";
+    }
+
+    function productNeedsReclass(product) {
+      const saved = state.saved[product.id];
+      if (!saved || (saved.label !== "on_human" && saved.label !== "flat")) return false;
+      const updated = Date.parse(product.updatedAt || "");
+      const classified = Date.parse(saved.savedAt || "");
+      if (!Number.isFinite(updated) || !Number.isFinite(classified)) return false;
+      return updated > classified;
+    }
+
+    function when(iso) {
+      const t = Date.parse(iso || "");
+      if (!Number.isFinite(t)) return "";
+      return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    }
+
+    function needsRun() {
+      const items = state.products.filter(productNeedsReclass).map((product) => {
+        const saved = state.saved[product.id];
+        return {
+          ...product,
+          label: saved.label,
+          note: saved.note,
+          confidence: saved.confidence,
+          cost: null,
+          ms: null,
+          reclass: true,
+          classifiedAt: saved.savedAt,
+        };
+      });
+      if (!items.length) return null;
+      return { modelName: "Needs reclass", modelId: "", reclass: true, items };
+    }
+
+    function visibleRuns() {
+      const needs = needsRun();
+      const needsIds = new Set((needs ? needs.items : []).map((item) => item.id));
+      const runs = [];
+      if (needs) runs.push(needs);
+      for (const run of state.runs) {
+        if (run.modelId) {
+          runs.push(run);
+          continue;
+        }
+        const items = run.items.filter((item) => !needsIds.has(item.id));
+        if (items.length) runs.push({ ...run, items });
+      }
+      return runs;
+    }
+
+    function renderBoard() {
+      showSavedCount();
+      const runs = visibleRuns();
+      if (!runs.length) {
+        empty.hidden = false;
+        empty.textContent = state.products.length
+          ? "Pick a model and a count, then run. Results stay on this page so you can compare."
+          : "No products with images were returned.";
+        board.querySelectorAll(".run").forEach((n) => n.remove());
+        return;
+      }
+      empty.hidden = true;
+      const html = runs.map((run) => {
+        const counts = { on_human: 0, flat: 0, unclear: 0, error: 0, pending: 0 };
+        let cost = 0;
+        let costKnown = 0;
+        for (const item of run.items) {
+          counts[item.label] = (counts[item.label] || 0) + 1;
+          if (typeof item.cost === "number") {
+            cost += item.cost;
+            costKnown += 1;
+          }
+        }
+        const done = run.items.filter((item) => item.label !== "pending").length;
+        const stats = run.reclass
+          ? `${run.items.length} · product updated after the last shot type`
+          : `${done}/${run.items.length} · On a human ${counts.on_human} · Flat ${counts.flat} · Unclear ${counts.unclear + counts.error} · Cost ${costKnown ? money(cost) : "—"}`;
+        return `
+          <div class="run${run.reclass ? " needs" : ""}">
+            <div class="run-head">
+              <h2>${run.modelName}</h2>
+              <div class="stats">${stats}</div>
+            </div>
+            <div class="grid">
+              ${run.items.map((item) => `
+                <article class="card">
+                  <img src="${item.preview}" alt="">
+                  <div class="card-body">
+                    <span class="pill ${item.label}">${labelText(item.label)}</span>
+                    <h3>${escapeHtml(item.title)}</h3>
+                    <div class="meta">${escapeHtml(item.vendor)}${item.status === "DRAFT" ? " · Draft" : ""}${item.reclass ? "" : state.saved[item.id] ? " · Saved" : ""}</div>
+                    ${item.reclass ? `<div class="meta">Updated ${when(item.updatedAt)} · classified ${when(item.classifiedAt)}</div>` : ""}
+                    ${item.note ? `<p class="note">${escapeHtml(item.note)}</p>` : ""}
+                    <div class="costline">${item.confidence == null ? "" : `${Math.round(item.confidence * 100)}% · `}${item.ms ? `${(item.ms / 1000).toFixed(1)}s · ` : ""}${item.cost == null ? "" : money(item.cost)}</div>
+                  </div>
+                </article>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+      board.querySelectorAll(".run").forEach((n) => n.remove());
+      board.insertAdjacentHTML("afterbegin", html);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function setRefreshState(mode, text) {
+      refreshBtn.classList.toggle("working", mode === "working");
+      refreshBtn.disabled = mode === "working";
+      refreshBtn.setAttribute("aria-busy", mode === "working" ? "true" : "false");
+      refreshBtn.textContent = mode === "working" ? "Reloading…" : "Reload catalog";
+      refreshNote.textContent = text || "";
+      refreshNote.classList.toggle("busy", mode === "working");
+      refreshNote.classList.toggle("done", mode === "done");
+    }
+
+    async function loadProducts(refresh) {
+      if (!refresh && !state.runs.length) {
+        empty.hidden = false;
+        empty.textContent = "Loading the catalog.";
+      }
+      const before = state.products.length;
+      const res = await fetch(`/api/products${refresh ? "?refresh=1" : ""}`);
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Catalog failed");
+      state.products = body.products;
+      countEl.textContent = String(body.count);
+      limitEl.max = String(body.count);
+      if (refresh) {
+        const delta = body.count - before;
+        const change = delta === 0
+          ? "Same count as before."
+          : delta > 0
+            ? `${delta} more than before.`
+            : `${-delta} fewer than before.`;
+        setRefreshState("done", `Catalog reloaded. ${body.count} with images. ${change}`);
+      }
+      if (refresh || state.runs.length) renderBoard();
+      else if (!state.runs.length) {
+        empty.hidden = false;
+        empty.textContent = state.products.length
+          ? "Pick a model and a count, then run. Results stay on this page so you can compare."
+          : "No products with images were returned.";
+      }
+    }
+
+    async function classifyOne(product, modelId) {
+      const res = await fetch("/api/classify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id, model: modelId }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Classification failed");
+      return body;
+    }
+
+    async function run() {
+      if (state.running || !state.products.length) return;
+      const model = selectedModel();
+      if (!model) return;
+      const n = sliceCount();
+      limitEl.value = String(n);
+      const pending = [
+        ...state.products.filter(productNeedsReclass),
+        ...state.products.filter((product) => !state.saved[product.id]),
+      ];
+      if (!pending.length) {
+        empty.hidden = false;
+        empty.textContent = "Every photo with an image is already saved.";
+        return;
+      }
+      const items = pending.slice(0, n).map((product) => ({
+        ...product,
+        label: "pending",
+        note: "",
+        confidence: null,
+        cost: null,
+        ms: null,
+      }));
+      const runRecord = { modelName: model.name, modelId: model.id, items };
+      state.runs.unshift(runRecord);
+      state.running = true;
+      state.stop = false;
+      runBtn.disabled = true;
+      stopBtn.hidden = false;
+      renderBoard();
+
+      let cursor = 0;
+      async function worker() {
+        while (!state.stop) {
+          const index = cursor++;
+          if (index >= items.length) return;
+          const product = items[index];
+          try {
+            const result = await classifyOne(product, model.id);
+            Object.assign(product, result);
+          } catch (err) {
+            product.label = "error";
+            product.note = err.message;
+          }
+          renderBoard();
+        }
+      }
+      await Promise.all([worker(), worker()]);
+      if (state.stop) {
+        for (const item of items) {
+          if (item.label === "pending") {
+            item.label = "unclear";
+            item.note = "Stopped before this photo was sent.";
+          }
+        }
+      }
+      state.running = false;
+      runBtn.disabled = false;
+      stopBtn.hidden = true;
+      stopBtn.disabled = false;
+      renderBoard();
+    }
+
+    function savedRows() {
+      return Object.values(state.saved).sort((a, b) =>
+        `${a.vendor} ${a.title}`.localeCompare(`${b.vendor} ${b.title}`)
+      );
+    }
+
+    function showSavedCount() {
+      const n = Object.keys(state.saved).length;
+      const stale = state.products.filter(productNeedsReclass).length;
+      const parts = [];
+      if (n) parts.push(`${n} saved`);
+      if (stale) parts.push(`${stale} need reclass`);
+      savedCountEl.textContent = parts.join(" · ");
+    }
+
+    async function loadSaved() {
+      const res = await fetch("/api/saved");
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Could not load saved labels");
+      state.saved = {};
+      for (const row of body.saved || []) state.saved[row.productId] = row;
+      showSavedCount();
+      if (!state.runs.length && body.saved?.length) {
+        state.runs = [{
+          modelName: "Saved",
+          modelId: "",
+          items: savedRows().map((row) => ({
+            id: row.productId,
+            title: row.title,
+            vendor: row.vendor,
+            status: row.status,
+            preview: row.preview,
+            label: row.label,
+            note: row.note,
+            confidence: row.confidence,
+            cost: row.cost,
+            ms: null,
+          })),
+        }];
+        renderBoard();
+      }
+    }
+
+    async function saveRun() {
+      saveNote.textContent = "";
+      if (!saveCheck.checked) {
+        saveNote.textContent = "Save this batch is off, so nothing was stored.";
+        return;
+      }
+      const run = state.runs.find((item) => item.modelId);
+      if (!run) {
+        saveNote.textContent = "Run a batch first.";
+        return;
+      }
+      const items = run.items
+        .filter((item) => item.label === "on_human" || item.label === "flat")
+        .map((item) => ({
+          productId: item.id,
+          label: item.label,
+          confidence: item.confidence,
+          note: item.note,
+          model: run.modelId,
+          cost: item.cost,
+        }));
+      if (!items.length) {
+        saveNote.textContent = "Nothing in this batch has a label to save.";
+        return;
+      }
+      const res = await fetch("/api/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Save failed");
+      await loadSaved();
+      renderBoard();
+      const flats = body.flats || 0;
+      const moved = flats ? ` ${flats} flat${flats === 1 ? "" : "s"} moved to the shoot list.` : "";
+      saveNote.textContent = `Saved ${items.length}.${moved} The next run skips them.`;
+    }
+
+    refreshBtn.addEventListener("click", async () => {
+      if (refreshBtn.disabled) return;
+      setRefreshState("working", "Pulling from Shopify.");
+      try {
+        await loadProducts(true);
+      } catch (err) {
+        setRefreshState("error", err.message);
+      }
+    });
+    runBtn.addEventListener("click", () => {
+      run().catch((err) => {
+        state.running = false;
+        runBtn.disabled = false;
+        stopBtn.hidden = true;
+        empty.hidden = false;
+        empty.textContent = err.message;
+      });
+    });
+    stopBtn.addEventListener("click", () => {
+      state.stop = true;
+      stopBtn.disabled = true;
+    });
+    saveBtn.addEventListener("click", () => {
+      saveRun().catch((err) => {
+        saveNote.textContent = err.message;
+      });
+    });
+
+    (async function init() {
+      try {
+        const statusRes = await fetch("/api/status");
+        const status = await statusRes.json();
+        window.__tetherAdminStore = status.adminStore || "";
+        state.models = status.models || [];
+        renderModels();
+        if (!status.openrouter) {
+          keyBanner.hidden = false;
+          keyBanner.innerHTML = `OpenRouter key is empty. Paste it into <code>${escapeHtml(status.keyFile)}</code> on the line <code>OPENROUTER_API_KEY=</code> and save. Then run. No restart.`;
+        }
+        await loadProducts(false);
+        await loadSaved();
+      } catch (err) {
+        empty.textContent = err.message;
+      }
+    })();
+  </script>
+</body>
+</html>

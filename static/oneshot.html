@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retouch</title>
+  <style>
+    :root {
+      --bg: #efece6;
+      --ink: #1c1915;
+      --muted: #6d665c;
+      --line: #d7d0c4;
+      --paper: #f7f4ee;
+      --danger: #8c3b2a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    button, input, select, textarea, label { font-family: ui-sans-serif, system-ui, sans-serif; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-end;
+      padding: 28px 32px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 { font-size: 34px; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 6px; }
+    .lede { margin: 0; max-width: 46rem; color: var(--muted); font-size: 17px; line-height: 1.4; }
+    .catalog { text-align: right; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    .catalog strong { display: block; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 28px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink); }
+    main { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 120px); }
+    aside {
+      border-right: 1px solid var(--line);
+      padding: 18px 16px 40px;
+      position: sticky;
+      top: 48px;
+      align-self: start;
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+    }
+    .section-label {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 18px 0 8px;
+    }
+    aside input[type="search"] {
+      width: 100%;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; }
+    .check input { margin-top: 2px; accent-color: var(--ink); }
+    .check .n { margin-left: auto; color: var(--muted); font-size: 12px; }
+    .work { padding: 18px 24px 48px; min-width: 0; }
+    textarea, select {
+      width: 100%;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    .runbar { display: flex; gap: 10px; align-items: end; margin: 10px 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+    .controls label { min-width: 160px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+    .controls select { width: 100%; }
+    .toggles { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 10px; }
+    .toggles label { font-size: 13px; }
+    button { background: var(--ink); color: var(--paper); border: 0; padding: 11px 16px; font-size: 14px; cursor: pointer; }
+    button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    button:disabled { opacity: 0.45; cursor: default; }
+    .hint, #status { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; color: var(--muted); line-height: 1.45; }
+    #status.bad { color: var(--danger); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+    article.card { background: var(--paper); border: 1px solid var(--line); padding: 8px; min-width: 0; }
+    article.card.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    article.card img { width: 100%; height: 180px; object-fit: contain; background: #fff; display: block; }
+    article.card strong, article.card span { display: block; }
+    article.card strong { margin-top: 8px; font-size: 15px; font-weight: 500; }
+    article.card span { margin-top: 2px; color: var(--muted); font-size: 12px; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .results { display: flex; flex-direction: column; gap: 16px; margin: 16px 0; }
+    .result { display: grid; grid-template-columns: 180px 180px 1fr; gap: 12px; background: var(--paper); border: 1px solid var(--line); padding: 10px; }
+    .result img { width: 100%; height: 220px; object-fit: contain; background: #fff; }
+    button.enlarge {
+      display: block;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      background: #fff;
+      border: 0;
+      cursor: zoom-in;
+    }
+    button.enlarge img { display: block; }
+    #zoom[hidden] { display: none; }
+    #zoom {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(12, 10, 8, 0.94);
+    }
+    #zoom-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 48px 16px 16px;
+    }
+    #zoom img {
+      width: auto;
+      max-width: calc(50vw - 24px);
+      max-height: calc(100vh - 80px);
+      background: #fff;
+    }
+    #zoom-original[hidden] { display: none; }
+    #zoom-original[hidden] + #zoom-image { max-width: calc(100vw - 32px); }
+    .phase.bad { color: var(--danger); }
+    .result .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    #zoom-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 2;
+      margin: 0;
+      background: #dfe3ea;
+      color: #12141a;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .result h2 { margin: 0 0 6px; font-size: 18px; font-weight: 500; }
+    .result p { margin: 0 0 8px; font-size: 14px; line-height: 1.4; }
+    .result .wait { color: var(--muted); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
+    .live {
+      max-height: 280px;
+      overflow: auto;
+      margin: 0;
+    }
+    .live p { margin: 0 0 6px; font-size: 14px; line-height: 1.4; }
+    .result .label { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    a.download { color: var(--ink); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
+    @media (max-width: 980px) {
+      header, .work { padding-left: 16px; padding-right: 16px; }
+      main { grid-template-columns: 1fr; }
+      aside { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
+      .result { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Retouch</h1>
+      <p class="lede">Check any photos. The read names only what needs work, then the retouch and the fidelity check follow.</p>
+    </div>
+    <div class="catalog">
+      Showing
+      <strong id="count">—</strong>
+      <span id="picked"></span>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <p class="section-label">Vendor</p>
+      <input id="vendor-q" type="search" placeholder="Search vendors" autocomplete="off">
+      <p class="section-label">Product type</p>
+      <input id="type-q" type="search" placeholder="Search product types" autocomplete="off">
+      <p class="section-label">Tags</p>
+      <input id="tag-q" type="search" placeholder="Search tags" autocomplete="off">
+      <p class="section-label">Photo tags</p>
+      <input id="photo-q" type="search" placeholder="Search photo tags" autocomplete="off">
+      <p class="hint">Empty searches show every library photo and every Shopify product photo. A photo stays when it matches every search you fill in.</p>
+      <p class="hint"><button type="button" class="secondary" id="clear-filters">Clear filters</button></p>
+    </aside>
+    <section class="work">
+      <label class="hint" for="prompt">Notes</label>
+      <textarea id="prompt" placeholder="Optional. Added only when this photograph needs it."></textarea>
+      <div class="controls">
+        <label>Preset <select id="preset"></select></label>
+        <label>Intensity <select id="intensity"></select></label>
+        <label>Model <select id="editor"></select></label>
+        <label>Check <select id="qc"></select></label>
+      </div>
+      <div class="toggles" id="toggles"></div>
+      <p class="hint" id="estimate"></p>
+      <div class="runbar">
+        <button type="button" id="run">Edit checked</button>
+        <button type="button" class="secondary" id="stop" hidden>Stop</button>
+      </div>
+      <p class="hint">
+        <button type="button" class="secondary" id="select-visible">Select shown</button>
+        <button type="button" class="secondary" id="clear-picks">Clear selection</button>
+      </p>
+      <p id="status">Loading the photos.</p>
+      <div class="results" id="results"></div>
+      <div class="grid" id="grid"></div>
+      <p class="hint" id="more-wrap" hidden><button type="button" class="secondary" id="more">Show more</button></p>
+    </section>
+  </main>
+  <div id="zoom" hidden>
+    <button type="button" id="zoom-close">Close</button>
+    <div id="zoom-stage">
+      <img id="zoom-original" alt="" hidden>
+      <img id="zoom-image" alt="">
+    </div>
+  </div>
+  <script>
+    const vendorQ = document.querySelector("#vendor-q");
+    const typeQ = document.querySelector("#type-q");
+    const tagQ = document.querySelector("#tag-q");
+    const photoQ = document.querySelector("#photo-q");
+    const promptEl = document.querySelector("#prompt");
+    const presetEl = document.querySelector("#preset");
+    const intensityEl = document.querySelector("#intensity");
+    const editorEl = document.querySelector("#editor");
+    const estimateEl = document.querySelector("#estimate");
+    const qcEl = document.querySelector("#qc");
+    const togglesEl = document.querySelector("#toggles");
+    const runBtn = document.querySelector("#run");
+    const stopBtn = document.querySelector("#stop");
+    const statusEl = document.querySelector("#status");
+    const grid = document.querySelector("#grid");
+    const resultsEl = document.querySelector("#results");
+    const countEl = document.querySelector("#count");
+    const pickedEl = document.querySelector("#picked");
+    const moreWrap = document.querySelector("#more-wrap");
+    const state = {
+      images: [],
+      picked: new Set(),
+      estimates: {},
+      shown: 120,
+      running: false,
+      stop: false,
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    }
+
+    function setStatus(text, bad) {
+      statusEl.textContent = text || "";
+      statusEl.classList.toggle("bad", Boolean(bad));
+    }
+
+    function keyOf(image) {
+      return `${image.kind}:${image.id}`;
+    }
+
+    function queryOf(input) {
+      return input.value.trim().toLowerCase();
+    }
+
+    function includesText(value, query) {
+      return String(value || "").toLowerCase().includes(query);
+    }
+
+    function matches(image) {
+      const vendor = queryOf(vendorQ);
+      const type = queryOf(typeQ);
+      const tag = queryOf(tagQ);
+      const photo = queryOf(photoQ);
+      if (vendor && !includesText(image.vendor, vendor)) return false;
+      if (type && !includesText(image.productType, type)) return false;
+      if (tag && !(image.tags || []).some((item) => includesText(item, tag))) return false;
+      if (photo) {
+        const words = [...(image.keywords || [])];
+        if (image.rating === 5) words.push("5 stars");
+        if (!words.some((item) => includesText(item, photo))) return false;
+      }
+      return true;
+    }
+
+    function visible() {
+      return state.images.filter(matches);
+    }
+
+    function paint() {
+      const rows = visible();
+      countEl.textContent = String(rows.length);
+      pickedEl.textContent = state.picked.size ? `${state.picked.size} checked` : "";
+      const slice = rows.slice(0, state.shown);
+      grid.innerHTML = slice.map((image) => {
+        const on = state.picked.has(keyOf(image));
+        const shop = image.kind === "shopify" ? (image.name && image.name !== image.title ? image.name : "Shopify") : "";
+        const caption = [image.vendor, image.title || image.name, shop].filter(Boolean).join(" · ");
+        return `
+          <article class="card${on ? " on" : ""}" data-key="${escapeHtml(keyOf(image))}">
+            <img src="${escapeHtml(image.thumb || image.url)}" alt="">
+            <label class="check">
+              <input type="checkbox" ${on ? "checked" : ""}>
+              <span>${escapeHtml(caption)}</span>
+            </label>
+          </article>`;
+      }).join("");
+      moreWrap.hidden = rows.length <= state.shown;
+      showEstimate();
+      grid.querySelectorAll("article.card").forEach((card) => {
+        const box = card.querySelector("input");
+        const toggle = () => {
+          if (state.picked.has(card.dataset.key)) state.picked.delete(card.dataset.key);
+          else state.picked.add(card.dataset.key);
+          paint();
+        };
+        box.addEventListener("change", (event) => {
+          event.stopPropagation();
+          if (box.checked) state.picked.add(card.dataset.key);
+          else state.picked.delete(card.dataset.key);
+          card.classList.toggle("on", box.checked);
+          pickedEl.textContent = state.picked.size ? `${state.picked.size} checked` : "";
+          showEstimate();
+        });
+        card.addEventListener("click", (event) => {
+          if (event.target.closest("label")) return;
+          toggle();
+        });
+      });
+    }
+
+    function closeJson(slice) {
+      let inString = false;
+      let escape = false;
+      const closers = [];
+      for (const ch of slice) {
+        if (inString) {
+          if (escape) escape = false;
+          else if (ch === "\\") escape = true;
+          else if (ch === "\"") inString = false;
+          continue;
+        }
+        if (ch === "\"") inString = true;
+        else if (ch === "{") closers.push("}");
+        else if (ch === "[") closers.push("]");
+        else if ((ch === "}" || ch === "]") && closers[closers.length - 1] === ch) closers.pop();
+      }
+      let out = slice;
+      if (inString) out += "\"";
+      out = out.replace(/,\s*$/, "").replace(/:\s*$/, ": null");
+      while (closers.length) out += closers.pop();
+      return out;
+    }
+
+    function looksLikePlan(parsed) {
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
+      return ["needs_editing", "overall_severity", "recommended_edits", "skin_retouch", "garment_cleanup", "background_cleanup", "exposure", "white_balance"].some((key) => key in parsed);
+    }
+
+    function partialJson(text) {
+      const starts = [];
+      for (let i = 0; i < text.length; i += 1) if (text[i] === "{") starts.push(i);
+      for (let n = starts.length - 1; n >= 0; n -= 1) {
+        const slice = text.slice(starts[n]);
+        const candidates = [];
+        try { candidates.push(JSON.parse(slice)); } catch (err) { /* still arriving */ }
+        try { candidates.push(JSON.parse(closeJson(slice))); } catch (err) { /* still arriving */ }
+        for (const parsed of candidates) {
+          if (looksLikePlan(parsed)) return parsed;
+        }
+      }
+      return null;
+    }
+
+    function sentence(value) {
+      const text = String(value || "").replace(/\s+/g, " ").trim();
+      if (!text) return "";
+      return /[.!?]$/.test(text) ? text : `${text}.`;
+    }
+
+    function planLines(plan) {
+      if (!looksLikePlan(plan)) return [];
+      const lines = [];
+      const severity = String(plan.overall_severity || "").trim().toLowerCase();
+      if (severity === "none") lines.push("No retouch needed.");
+      else if (severity === "minor") lines.push("A light retouch.");
+      else if (severity === "moderate") lines.push("A moderate retouch.");
+      else if (severity === "severe") lines.push("A heavy retouch.");
+      const edits = Array.isArray(plan.recommended_edits)
+        ? plan.recommended_edits.map((item) => sentence(item)).filter(Boolean)
+        : [];
+      if (edits.length) {
+        lines.push(...edits);
+      } else {
+        const work = (block, label) => {
+          if (!block || typeof block !== "object") return;
+          const needed = block.needed === true || block.action === "adjust" || block.action === "review";
+          if (!needed) return;
+          const detail = sentence(block.notes);
+          lines.push(detail ? `${label}. ${detail}` : `${label}.`);
+        };
+        work(plan.exposure, "Exposure");
+        work(plan.white_balance, "White balance");
+        work(plan.skin_retouch, "Skin");
+        work(plan.garment_cleanup, "Garment");
+        work(plan.background_cleanup, "Background");
+      }
+      if (plan.requires_human_review === true) lines.push("Hold this one for review.");
+      return lines;
+    }
+
+    function paintStream(card, plan) {
+      const live = card.querySelector(".live");
+      const lines = planLines(plan);
+      if (!live || !lines.length) return;
+      live.innerHTML = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
+      live.scrollTop = live.scrollHeight;
+    }
+
+    function showEstimate() {
+      const each = Number((state.estimates || {})[editorEl.value]);
+      if (!Number.isFinite(each)) {
+        estimateEl.textContent = "";
+        return;
+      }
+      const count = state.picked.size;
+      const photos = count || 1;
+      const total = `$${(each * photos).toFixed(2)}`;
+      estimateEl.textContent = count
+        ? `About ${total} for ${count} ${count === 1 ? "photo" : "photos"}.`
+        : `About ${total} a photo.`;
+    }
+
+    function openLive(image) {
+      const card = document.createElement("article");
+      card.className = "result";
+      card.dataset.kind = image.kind;
+      card.dataset.id = image.id;
+      const title = [image.vendor, image.title || image.name].filter(Boolean).join(" · ");
+      card.innerHTML = `
+        <div><p class="label">Original</p><img src="${escapeHtml(image.thumb || image.url)}" alt=""></div>
+        <div><p class="label phase">Reading</p><p class="wait">The edit appears here.</p></div>
+        <div>
+          <h2>${escapeHtml(title)}</h2>
+          <p class="label model-label">Model</p>
+          <div class="live"></div>
+        </div>`;
+      resultsEl.prepend(card);
+      return card;
+    }
+
+    function finishLive(card, body) {
+      const phase = card.querySelector(".phase");
+      const wait = card.querySelector(".wait");
+      const live = card.querySelector(".live");
+      const names = { approved: "Approved", manual_review: "Needs review", rejected: "Rejected" };
+      if (phase) {
+        phase.textContent = names[body.status] || "Edited";
+        phase.classList.toggle("bad", body.status === "rejected");
+      }
+      const original = card.querySelector("img");
+      if (wait && body.url) {
+        wait.outerHTML = `<button type="button" class="enlarge" data-src="${escapeHtml(body.url)}" data-original="${escapeHtml(original ? original.src : "")}" aria-label="Enlarge edited photo"><img src="${escapeHtml(body.url)}" alt=""></button>`;
+      }
+      card.dataset.run = body.id || "";
+      card.querySelector(".model-label")?.remove();
+      const issues = ((body.qc && body.qc.issues) || []).join(" ");
+      const cost = typeof body.cost === "number" ? ` · $${body.cost.toFixed(4)}` : "";
+      const master = body.master ? `<a class="download" href="${escapeHtml(body.master)}" download>Master</a>` : "";
+      const planText = planLines(body.plan);
+      const shown = planText.length ? planText : String(body.description || "").split(";").map((line) => sentence(line)).filter(Boolean);
+      if (live) {
+        live.outerHTML = `
+          <p class="label">Plan</p>
+          ${shown.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}
+          <p class="label">Check</p>
+          <p>${escapeHtml((body.qc && body.qc.recommendation) || "")}${issues ? `. ${escapeHtml(issues)}` : ""}</p>
+          <p class="label">Editor</p>
+          <p>${escapeHtml(body.editor || "No image model")}${escapeHtml(cost)}</p>
+          <div class="actions">
+            <a class="download" href="${escapeHtml(body.url)}" download>Download</a>
+            ${master}
+            <button type="button" class="secondary decide" data-decision="approve">Approve</button>
+            <button type="button" class="secondary decide" data-decision="reject">Reject</button>
+            <button type="button" class="secondary retry">Retry</button>
+          </div>`;
+      }
+    }
+
+    function failLive(card, message) {
+      const phase = card.querySelector(".phase");
+      const live = card.querySelector(".live");
+      if (phase) phase.textContent = "Failed";
+      if (live) live.textContent = message;
+    }
+
+    async function eachEvent(response, onEvent) {
+      if (!response.ok || !response.body) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || "The edit failed.");
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (trimmed) onEvent(JSON.parse(trimmed));
+        }
+      }
+      const tail = buffer.trim();
+      if (tail) onEvent(JSON.parse(tail));
+    }
+
+    async function load() {
+      const response = await fetch("/api/oneshot");
+      const body = await response.json();
+      if (!response.ok) {
+        setStatus(body.error || "The photos could not be loaded.", true);
+        return;
+      }
+      state.images = body.images || [];
+      const pipeline = body.pipeline || {};
+      state.estimates = pipeline.estimates || {};
+      const fill = (select, rows, selected, extra) => {
+        const options = (rows || []).map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === selected ? "selected" : ""}>${escapeHtml(item.name)}</option>`);
+        const disabled = (extra || []).map((item) => `<option value="${escapeHtml(item.id)}" disabled>${escapeHtml(item.name)}</option>`);
+        select.innerHTML = options.concat(disabled).join("");
+      };
+      fill(presetEl, pipeline.presets, pipeline.preset);
+      fill(intensityEl, pipeline.intensities, pipeline.intensity);
+      fill(editorEl, pipeline.editors, pipeline.editor);
+      fill(qcEl, pipeline.checks, pipeline.qc);
+      togglesEl.innerHTML = (pipeline.toggles || []).map((item) => `<label class="check"><input type="checkbox" name="${escapeHtml(item.id)}" ${item.on ? "checked" : ""}>${escapeHtml(item.name)}</label>`).join("");
+      const catalogToggle = togglesEl.querySelector('input[name="catalog"]');
+      if (catalogToggle) {
+        const note = document.createElement("span");
+        note.className = "n";
+        note.textContent = " · fits posture, pose, and expression, and removes accessories.";
+        catalogToggle.parentElement.append(note);
+      }
+      paint();
+      resultsEl.replaceChildren();
+      (body.runs || []).slice().reverse().forEach((run) => {
+        const card = openLive({
+          kind: run.kind,
+          id: run.sourceId,
+          vendor: run.vendor,
+          title: run.title,
+          name: run.name,
+          thumb: run.thumb,
+          url: run.thumb,
+        });
+        finishLive(card, run);
+      });
+      const saved = (body.runs || []).length;
+      const ready = state.images.length ? "Check the photos, then edit them." : "No photos yet.";
+      setStatus(saved ? `${ready} ${saved} saved ${saved === 1 ? "edit stays" : "edits stay"} on this page.` : ready);
+    }
+
+    [vendorQ, typeQ, tagQ, photoQ].forEach((input) => {
+      input.addEventListener("input", () => {
+        state.shown = 120;
+        paint();
+      });
+    });
+    document.querySelector("#clear-filters").addEventListener("click", () => {
+      [vendorQ, typeQ, tagQ, photoQ].forEach((input) => { input.value = ""; });
+      state.shown = 120;
+      paint();
+    });
+    document.querySelector("#select-visible").addEventListener("click", () => {
+      visible().slice(0, state.shown).forEach((image) => state.picked.add(keyOf(image)));
+      paint();
+    });
+    document.querySelector("#clear-picks").addEventListener("click", () => {
+      state.picked.clear();
+      paint();
+    });
+    editorEl.addEventListener("change", showEstimate);
+    document.querySelector("#more").addEventListener("click", () => {
+      state.shown += 120;
+      paint();
+    });
+    stopBtn.addEventListener("click", () => {
+      state.stop = true;
+      stopBtn.disabled = true;
+      if (state.abort) state.abort.abort();
+    });
+
+    function currentSettings(image, reference, force) {
+      const toggles = {};
+      togglesEl.querySelectorAll("input").forEach((input) => { toggles[input.name] = input.checked; });
+      return {
+        kind: image.kind,
+        id: image.id,
+        prompt: promptEl.value.trim(),
+        preset: presetEl.value,
+        intensity: intensityEl.value,
+        editor: editorEl.value,
+        qc: qcEl.value,
+        force: !!force,
+        referenceKind: reference ? reference.kind : "",
+        referenceId: reference ? reference.id : "",
+        ...toggles,
+      };
+    }
+
+    const phaseLabel = { read: "Reading", analyze: "Reading", plan: "Planning", correct: "Correcting", edit: "Editing", qc: "Checking" };
+
+    async function runOne(image, reference, force, position) {
+      const title = image.title || image.name;
+      const card = openLive(image);
+      let finished = null;
+      setStatus(`${phaseLabel.read} ${position}. ${title}`);
+      try {
+        const response = await fetch("/api/oneshot/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(currentSettings(image, reference, force)),
+          signal: state.abort.signal,
+        });
+        await eachEvent(response, (event) => {
+          const phase = card.querySelector(".phase");
+          if (phaseLabel[event.step] && phase && event.step !== "done" && event.step !== "error") {
+            phase.textContent = phaseLabel[event.step];
+            if (event.step !== "text") setStatus(`${phaseLabel[event.step]} ${position}. ${title}`);
+          }
+          if (event.step === "text") {
+            card.dataset.stream = (card.dataset.stream || "") + (event.text || "");
+            const plan = partialJson(card.dataset.stream);
+            if (plan) paintStream(card, plan);
+          }
+          if (event.step === "plan") paintStream(card, event.plan);
+          if (event.step === "done") {
+            finishLive(card, event.run || {});
+            finished = event.run || {};
+          }
+          if (event.step === "error") failLive(card, event.error || "The edit failed.");
+        });
+      } catch (err) {
+        if (err.name === "AbortError") throw err;
+        failLive(card, err.message || "The edit failed.");
+        return false;
+      }
+      return finished;
+    }
+
+    runBtn.addEventListener("click", async () => {
+      const chosen = state.images.filter((image) => state.picked.has(keyOf(image)));
+      if (!chosen.length) {
+        setStatus("Check a photo.", true);
+        return;
+      }
+      state.running = true;
+      state.stop = false;
+      runBtn.disabled = true;
+      stopBtn.hidden = false;
+      stopBtn.disabled = false;
+      let done = 0;
+      let failed = 0;
+      const controller = new AbortController();
+      state.abort = controller;
+      let reference = null;
+      const catalogOn = () => !!togglesEl.querySelector('input[name="catalog"]:checked');
+      for (const image of chosen) {
+        if (state.stop) break;
+        try {
+          const finished = await runOne(image, catalogOn() ? reference : null, false, `${done + failed + 1} of ${chosen.length}`);
+          if (finished) {
+            done += 1;
+            if (catalogOn() && finished.id && !reference) reference = { kind: "oneshot", id: finished.id };
+          } else failed += 1;
+        } catch (err) {
+          if (err.name === "AbortError") break;
+          failed += 1;
+        }
+      }
+      state.running = false;
+      runBtn.disabled = false;
+      stopBtn.hidden = true;
+      const stopped = state.stop ? " Stopped." : "";
+      setStatus(`Done. ${done} edited${failed ? `, ${failed} failed` : ""}.${stopped}`, failed > 0 && done === 0);
+    });
+
+    const zoom = document.querySelector("#zoom");
+    const zoomImage = document.querySelector("#zoom-image");
+    const zoomOriginal = document.querySelector("#zoom-original");
+
+    function openZoom(src, original) {
+      if (!src) return;
+      zoomImage.src = src;
+      if (original) {
+        zoomOriginal.hidden = false;
+        zoomOriginal.src = original;
+      } else {
+        zoomOriginal.hidden = true;
+        zoomOriginal.removeAttribute("src");
+      }
+      zoom.hidden = false;
+    }
+
+    function closeZoom() {
+      zoom.hidden = true;
+      zoomImage.removeAttribute("src");
+      zoomOriginal.hidden = true;
+      zoomOriginal.removeAttribute("src");
+    }
+
+    resultsEl.addEventListener("click", (event) => {
+      const button = event.target.closest("button.enlarge");
+      if (button) {
+        openZoom(button.dataset.src, button.dataset.original);
+        return;
+      }
+      const retry = event.target.closest("button.retry");
+      if (retry) {
+        const card = retry.closest(".result");
+        const image = state.images.find((item) => item.kind === card.dataset.kind && item.id === card.dataset.id);
+        if (!image || state.running) return;
+        const catalogOn = !!togglesEl.querySelector('input[name="catalog"]:checked');
+        const earlier = Array.from(resultsEl.querySelectorAll(".result")).filter((item) => item.dataset.run && item !== card).pop();
+        const reference = catalogOn && earlier ? { kind: "oneshot", id: earlier.dataset.run } : null;
+        state.abort = new AbortController();
+        state.running = true;
+        runOne(image, reference, true, "Retry").finally(() => { state.running = false; });
+        return;
+      }
+      const decide = event.target.closest("button.decide");
+      if (!decide) return;
+      const card = decide.closest(".result");
+      fetch("/api/oneshot/decision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: card.dataset.run, decision: decide.dataset.decision }),
+      }).then((response) => response.json()).then((body) => {
+        const phase = card.querySelector(".phase");
+        if (!phase || !body.status) return;
+        phase.textContent = body.status === "approved" ? "Approved" : "Rejected";
+        phase.classList.toggle("bad", body.status === "rejected");
+      });
+    });
+    zoom.addEventListener("click", (event) => {
+      if (event.target.closest("#zoom-close")) return;
+      closeZoom();
+    });
+    document.querySelector("#zoom-close").addEventListener("click", (event) => {
+      event.stopPropagation();
+      closeZoom();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !zoom.hidden) closeZoom();
+    });
+
+    load();
+  </script>
+</body>
+</html>

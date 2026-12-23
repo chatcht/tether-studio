@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --ink: #e8eaed;
+      --muted: #b4bac4;
+      --line: #2c313a;
+      --paper: #171a20;
+      --well: #0a0c10;
+      --hover: #22262e;
+      --accent: #8eb4ff;
+      --flat: #8fd0b0;
+      --bad: #e7a498;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 72px; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    button, input, select { font-family: inherit; color: inherit; }
+    button:focus, a:focus, input:focus, select:focus { outline: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-end;
+      padding: 16px 24px 12px;
+    }
+    h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; margin: 0; }
+    .status { margin: 0; text-align: right; font-size: 13px; line-height: 1.4; color: var(--muted); }
+    .status strong { display: block; font-size: 16px; font-weight: 600; color: var(--ink); }
+    .bar, .tools, .folder { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 24px 12px; }
+    .bar input[type="search"], .folder input {
+      flex: 1 1 280px;
+      min-width: 0;
+      background: var(--well);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    button.solid, button.quiet, a.quiet, select {
+      background: #dfe3ea;
+      color: #12141a;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.quiet, a.quiet, select { background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
+    a.quiet { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
+    button.quiet:hover, a.quiet:hover, select:hover, .chips button:hover, .facet summary:hover { background: var(--hover); }
+    button.quiet.on { background: #dfe3ea; color: #12141a; border-color: #dfe3ea; }
+    button.solid { transition: background-color 200ms ease; }
+    button.solid:hover { background: #f4f6f8; }
+    button:disabled { opacity: 0.45; cursor: default; }
+    .field { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .folder .field { flex: 1 1 320px; }
+    .facets { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; padding: 0 24px 12px; }
+    .facet { position: relative; }
+    .facet summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      margin: 0;
+      list-style: none;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .facet summary::-webkit-details-marker { display: none; }
+    .facet summary::marker { content: ""; }
+    .facet-value { color: var(--accent); font-weight: 550; }
+    .caret {
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid currentColor;
+      opacity: 0.7;
+    }
+    .facet[open] .caret { transform: rotate(180deg); }
+    .facet.has summary { background: #dfe3ea; color: #12141a; border-color: #dfe3ea; }
+    .facet.has summary:hover { background: #dfe3ea; }
+    .facet.has .facet-value { color: #3d4654; }
+    .facet-panel {
+      position: absolute;
+      z-index: 20;
+      top: calc(100% + 6px);
+      left: 0;
+      width: min(440px, calc(100vw - 48px));
+      max-height: min(360px, 50vh);
+      overflow: auto;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .facet[data-facet="model"] .facet-panel { width: min(520px, calc(100vw - 48px)); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chips button span { color: var(--muted); margin-left: 4px; }
+    .chips button.on { background: #dfe3ea; color: #12141a; border-color: #dfe3ea; }
+    .chips button.on span { color: #4d5560; }
+    .chips button.on:hover { background: #dfe3ea; }
+    .chips button.empty { color: var(--muted); }
+    .chips .wait { color: var(--muted); font-size: 12px; padding: 7px 0; }
+    .merge { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; color: var(--muted); font-size: 13px; }
+    .tools .note { color: var(--bad); }
+    .tools .ok { color: var(--flat); }
+    .shop { padding: 0 24px; }
+    .shop[hidden] { display: none; }
+    .shop p { margin: 8px 0; color: var(--muted); font-size: 13px; }
+    .shop .hits { list-style: none; margin: 0 0 8px; padding: 0; max-height: 280px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+    .shop .hits[hidden] { display: none; }
+    .shop .hits button { width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; cursor: pointer; color: inherit; display: flex; align-items: center; gap: 10px; }
+    .shop .hits img { width: 48px; height: 64px; object-fit: contain; background: var(--well); }
+    .shop .grid { padding: 0 0 8px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      list-style: none;
+      margin: 0;
+      padding: 8px 24px 72px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: 0;
+      text-align: left;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 200ms ease;
+    }
+    .card:hover { border-color: #8b93a3; }
+    .card img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: contain;
+      background: var(--well);
+      display: block;
+    }
+    .meta { display: grid; gap: 4px; padding: 10px 12px 12px; }
+    .meta strong { font-size: 13px; font-weight: 600; word-break: break-word; }
+    .meta span { color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .empty { grid-column: 1 / -1; color: var(--muted); padding: 24px 0; }
+    .more { margin: 0; padding: 0 24px 48px; min-height: 24px; color: var(--muted); font-size: 13px; }
+    dialog {
+      width: min(1480px, calc(100vw - 32px));
+      height: min(960px, calc(100vh - 32px));
+      max-width: none;
+      max-height: none;
+      margin: auto;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--bg);
+      color: var(--ink);
+      overflow: hidden;
+    }
+    dialog::backdrop { background: rgba(8, 9, 12, 0.84); }
+    .viewer { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: 100%; }
+    .stage {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr);
+      padding: 20px 64px 24px;
+      background: var(--well);
+    }
+    .frames {
+      height: 100%;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+    .stage.pair .frames { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .stage figure {
+      margin: 0;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      background: #07080b;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .stage img { width: 100%; height: 100%; object-fit: contain; }
+    .stage figcaption {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    #viewer-shop[hidden] { display: none; }
+    .stage .quiet {
+      position: absolute;
+      top: 50%;
+      z-index: 1;
+      transform: translateY(-50%);
+    }
+    #viewer-prev { left: 12px; }
+    #viewer-next { right: 12px; }
+    .rail {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      border-left: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .viewer-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .viewer-bar strong { display: block; font-size: 15px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.35; word-break: break-word; }
+    .viewer-actions { display: flex; gap: 8px; align-items: center; flex: none; }
+    .product-line { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+    .product-line[hidden] { display: none; }
+    .rail-body {
+      min-height: 0;
+      overflow: auto;
+      display: grid;
+      align-content: start;
+      gap: 18px;
+      padding: 16px;
+    }
+    .rail-section { display: grid; gap: 10px; }
+    .rail-section > button { justify-self: start; }
+    .rail-section + .rail-section { padding-top: 16px; border-top: 1px solid var(--line); }
+    .rail-section h2 {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .viewer-copy p { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.45; }
+    .viewer-copy pre {
+      margin: 0;
+      padding: 10px;
+      max-height: 180px;
+      overflow: auto;
+      background: var(--well);
+      border-radius: 6px;
+      color: var(--ink);
+      font-size: 11px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .rail .merge { margin-top: 0; }
+    .use { display: grid; gap: 18px; }
+    .use[hidden], #use-tools[hidden] { display: none; }
+    .use p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .use p:empty { display: none; }
+    .use textarea, .use input, .use select {
+      width: 100%;
+      background: var(--well);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .use textarea { min-height: 88px; resize: vertical; }
+    .use .hits { list-style: none; margin: 0; padding: 0; max-height: 160px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+    .use .hits[hidden] { display: none; }
+    .use .hits button { width: 100%; text-align: left; background: var(--paper); color: var(--ink); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+    .use a { color: var(--ink); font-size: 13px; }
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .viewer { grid-template-columns: 1fr; grid-template-rows: minmax(280px, 52vh) minmax(0, 1fr); }
+      .rail { border-left: 0; border-top: 1px solid var(--line); }
+      .stage { padding: 12px 56px 16px; }
+    }
+    @media (max-width: 700px) {
+      .grid { grid-template-columns: 1fr; }
+      .stage.pair .frames { grid-template-columns: 1fr; }
+      dialog { width: calc(100vw - 16px); height: calc(100vh - 16px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card, button.solid { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Search</h1>
+    <p class="status" id="status"><strong>…</strong><span id="progress"></span></p>
+  </header>
+  <form class="bar" id="search-form">
+    <input id="q" type="search" placeholder="Editorial images featuring oversized knitwear" autocomplete="off" aria-label="Search photos">
+    <button class="solid" type="submit">Search</button>
+    <button class="quiet" type="button" id="clear" hidden>Library</button>
+  </form>
+  <div class="facets" id="facets" aria-label="Filters">
+    <details class="facet" data-facet="shot"><summary><span class="facet-name">Shot</span><span class="facet-value" hidden></span><span class="caret" aria-hidden="true"></span></summary><div class="facet-panel"><div class="chips"></div></div></details>
+    <details class="facet" data-facet="pose"><summary><span class="facet-name">Pose</span><span class="facet-value" hidden></span><span class="caret" aria-hidden="true"></span></summary><div class="facet-panel"><div class="chips"></div></div></details>
+    <details class="facet" data-facet="crop"><summary><span class="facet-name">Crop</span><span class="facet-value" hidden></span><span class="caret" aria-hidden="true"></span></summary><div class="facet-panel"><div class="chips"></div></div></details>
+    <details class="facet" data-facet="model"><summary><span class="facet-name">Model</span><span class="facet-value" hidden></span><span class="caret" aria-hidden="true"></span></summary><div class="facet-panel"><div class="chips"></div><form class="merge" id="merge-form"><label>Keep <select id="merge-keep" aria-label="Model to keep"></select></label><label>Fold in <select id="merge-drop" aria-label="Model to fold in"></select></label><button class="quiet" type="submit">Merge</button></form></div></details>
+    <details class="facet" data-facet="piece"><summary><span class="facet-name">Piece</span><span class="facet-value" hidden></span><span class="caret" aria-hidden="true"></span></summary><div class="facet-panel"><div class="chips"></div></div></details>
+    <details class="facet" data-facet="action"><summary><span class="facet-name">Doing</span><span class="facet-value" hidden></span><span class="caret" aria-hidden="true"></span></summary><div class="facet-panel"><div class="chips"></div></div></details>
+  </div>
+  <div class="tools">
+    <label class="field">Sort
+      <select id="sort" aria-label="Sort photos">
+        <option value="newest" selected>Newest</option>
+        <option value="oldest">Oldest</option>
+        <option value="name">Name</option>
+      </select>
+    </label>
+    <label class="field">Show <select id="size" aria-label="Photos to load"><option value="8">8</option><option value="12">12</option><option value="24">24</option><option value="50" selected>50</option></select></label>
+    <label class="field">Reader
+      <select id="reader" aria-label="Reader">
+        <option value="setup" selected>Our setup</option>
+        <option value="auto">OpenRouter Auto</option>
+      </select>
+    </label>
+    <button class="quiet" type="button" id="unread" aria-pressed="false">Unread</button>
+    <button class="solid" type="button" id="read">Read this page</button>
+    <span id="place"></span>
+    <span id="job"></span>
+  </div>
+  <div class="folder">
+    <label class="field">Find folder <input id="folder-path" type="text" spellcheck="false" autocomplete="off" placeholder="Only this page"></label>
+    <button class="quiet" type="button" id="folder-use">Use folder</button>
+    <button class="quiet" type="button" id="folder-pick">Choose</button>
+  </div>
+  <section id="shop" class="shop" hidden>
+    <p id="shop-note"></p>
+    <ul class="hits" id="shop-hits" hidden></ul>
+    <ul class="grid" id="shop-grid"></ul>
+  </section>
+  <ul class="grid" id="grid"></ul>
+  <p id="more" class="more" hidden aria-live="polite"></p>
+  <dialog id="viewer" aria-labelledby="viewer-name">
+    <div class="viewer">
+      <div class="stage" id="viewer-stage">
+        <button class="quiet" type="button" id="viewer-prev">Previous</button>
+        <div class="frames">
+          <figure>
+            <figcaption>This file</figcaption>
+            <img id="viewer-img" alt="">
+          </figure>
+          <figure id="viewer-shop" hidden>
+            <figcaption id="viewer-shop-cap">Shopify</figcaption>
+            <img id="viewer-shop-img" alt="">
+          </figure>
+        </div>
+        <button class="quiet" type="button" id="viewer-next">Next</button>
+      </div>
+      <aside class="rail">
+        <div class="viewer-bar">
+          <div>
+            <strong id="viewer-name"></strong>
+            <p class="product-line" id="viewer-product" hidden></p>
+          </div>
+          <div class="viewer-actions">
+            <a class="quiet" id="viewer-pair" href="/pair">Open in Pair</a>
+            <button class="quiet" type="button" id="viewer-close">Close</button>
+          </div>
+        </div>
+        <div class="rail-body">
+          <section class="rail-section viewer-copy">
+            <h2>Read</h2>
+            <p id="viewer-summary"></p>
+            <pre id="viewer-raw" hidden></pre>
+            <form class="merge" id="assign-form">
+              <label>Model <select id="assign-model" aria-label="Model for this photo"></select></label>
+              <button class="quiet" type="submit">Assign</button>
+            </form>
+            <button class="quiet" type="button" id="viewer-json">JSON</button>
+          </section>
+          <div class="use" id="use" hidden>
+            <p id="use-note"></p>
+            <div id="use-tools">
+              <section class="rail-section">
+                <h2>Tags</h2>
+                <div class="chips" id="use-tags"></div>
+                <form class="merge" id="use-tag-form">
+                  <input id="use-tag" type="text" placeholder="Add a tag" maxlength="80" autocomplete="off">
+                  <button class="quiet" type="submit">Add</button>
+                </form>
+              </section>
+              <section class="rail-section">
+                <h2>Edit</h2>
+                <textarea id="use-instruction" maxlength="4000" placeholder="Describe the change. The garment and the person stay unless you ask otherwise."></textarea>
+                <div class="merge">
+                  <button class="solid" type="button" id="use-edit">Edit this photo</button>
+                  <a id="use-download" hidden download>Download</a>
+                  <a id="use-admin" hidden target="_blank" rel="noreferrer">Open in admin</a>
+                </div>
+              </section>
+              <section class="rail-section">
+                <h2>On the site</h2>
+                <input id="use-product" type="search" placeholder="Add to a product" autocomplete="off">
+                <ul class="hits" id="use-product-hits" hidden></ul>
+                <input id="use-collection" type="text" placeholder="Collection image" autocomplete="off">
+                <ul class="hits" id="use-collection-hits" hidden></ul>
+                <select id="use-blog"><option value="">Add to a blog</option></select>
+                <input id="use-article" type="text" placeholder="Article title" autocomplete="off">
+                <button class="quiet" type="button" id="use-blog-add">Save a draft</button>
+              </section>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </dialog>
+  <script>
+    const q = document.querySelector("#q");
+    const clearBtn = document.querySelector("#clear");
+    const sortEl = document.querySelector("#sort");
+    const sizeEl = document.querySelector("#size");
+    const readerEl = document.querySelector("#reader");
+    const readBtn = document.querySelector("#read");
+    const unreadBtn = document.querySelector("#unread");
+    const viewerStage = document.querySelector("#viewer-stage");
+    const viewerShop = document.querySelector("#viewer-shop");
+    const viewerShopImg = document.querySelector("#viewer-shop-img");
+    const viewerShopCap = document.querySelector("#viewer-shop-cap");
+    const shopCache = new Map();
+    let shopTicket = 0;
+    const statusEl = document.querySelector("#status");
+    const progressEl = document.querySelector("#progress");
+    const placeEl = document.querySelector("#place");
+    const jobEl = document.querySelector("#job");
+    const grid = document.querySelector("#grid");
+    const moreEl = document.querySelector("#more");
+    const folderInput = document.querySelector("#folder-path");
+    const folderUse = document.querySelector("#folder-use");
+    const folderPick = document.querySelector("#folder-pick");
+    const mergeKeep = document.querySelector("#merge-keep");
+    const mergeDrop = document.querySelector("#merge-drop");
+    const mergeBtn = document.querySelector("#merge-form button");
+    const assignModel = document.querySelector("#assign-model");
+    const assignBtn = document.querySelector("#assign-form button");
+    const viewer = document.querySelector("#viewer");
+    const viewerImg = document.querySelector("#viewer-img");
+    const viewerName = document.querySelector("#viewer-name");
+    const viewerPair = document.querySelector("#viewer-pair");
+    const viewerProduct = document.querySelector("#viewer-product");
+    const viewerSummary = document.querySelector("#viewer-summary");
+    const viewerRaw = document.querySelector("#viewer-raw");
+    const viewerPrev = document.querySelector("#viewer-prev");
+    const viewerNext = document.querySelector("#viewer-next");
+    const state = {
+      mode: "library",
+      offset: 0,
+      readAt: 0,
+      limit: 50,
+      totalCount: 0,
+      flight: false,
+      sort: "newest",
+      query: "",
+      timer: 0,
+      openId: "",
+      useFor: "",
+      useImage: null,
+      photos: [],
+      unread: false,
+      filters: { shot: "", pose: "", crop: "", model: "", piece: "", action: "" },
+      request: 0,
+    };
+    const NAMES = { editorial: "Editorial", ecom: "Standard ecom", "straight-on": "Straight on", "three-quarter": "3/4", side: "Side", back: "Back", other: "Other", "full-body": "Full body", "upper-body": "Upper body", bottom: "Bottom", detail: "Detail" };
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+    }
+
+    function summary(photo) {
+      const read = photo.read;
+      if (!read) return "Not read";
+      const garments = (read.garments || []).slice(0, 3).map((item) => [item.color, item.material, item.type].filter(Boolean).join(" ")).filter(Boolean);
+      const models = (photo.models || []).map((id) => `model ${id}`);
+      const bits = [NAMES[read.channel] || read.channel, NAMES[read.pose] || read.pose, NAMES[read.crop] || read.crop, read.action, ...garments, ...models];
+      if (photo.reader === "openrouter/auto") bits.push("OpenRouter Auto");
+      else if (photo.escalated) bits.push("checked with the larger model");
+      return bits.filter(Boolean).join(" · ");
+    }
+
+    function paintSort() {
+      const searching = state.mode === "search";
+      const wanted = searching ? "search" : "library";
+      if (sortEl.dataset.mode !== wanted) {
+        const options = searching
+          ? [["relevance", "Relevance"], ["newest", "Newest"], ["oldest", "Oldest"], ["name", "Name"]]
+          : [["newest", "Newest"], ["oldest", "Oldest"], ["name", "Name"]];
+        sortEl.innerHTML = options.map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
+        sortEl.dataset.mode = wanted;
+      }
+      if (document.activeElement !== sortEl) sortEl.value = state.sort;
+    }
+
+    function show(index) {
+      const photo = state.photos[index];
+      if (!photo) return;
+      const same = viewerImg.dataset.id === photo.id;
+      state.openId = photo.id;
+      viewerImg.dataset.id = photo.id;
+      viewerName.textContent = photo.name;
+      viewerPair.href = `/pair?find=${encodeURIComponent(photo.id)}&name=${encodeURIComponent(photo.name || "")}`;
+      viewerProduct.textContent = [photo.vendor, photo.title, photo.sku].filter(Boolean).join(" · ");
+      viewerProduct.hidden = !viewerProduct.textContent;
+      viewerImg.alt = photo.name;
+      viewerSummary.textContent = summary(photo);
+      if (!same) viewerRaw.hidden = true;
+      viewerRaw.textContent = photo.read ? JSON.stringify(photo.read, null, 2) : "";
+      document.querySelector("#viewer-json").hidden = !photo.read;
+      paintAssign(photo);
+      paintUse(photo);
+      showShopify(photo);
+      viewerPrev.disabled = index <= 0;
+      viewerNext.disabled = index >= state.photos.length - 1 && state.photos.length >= state.totalCount;
+      if (!same) {
+        viewerImg.src = photo.thumb;
+        const full = new Image();
+        full.onload = () => {
+          if (state.openId === photo.id) viewerImg.src = photo.full;
+        };
+        full.src = photo.full;
+      }
+      if (!viewer.open) viewer.showModal();
+    }
+
+    async function step(delta) {
+      const index = state.photos.findIndex((photo) => photo.id === state.openId);
+      if (index < 0) return;
+      const next = index + delta;
+      if (next >= 0 && next < state.photos.length) {
+        show(next);
+        return;
+      }
+      if (delta > 0 && state.photos.length < state.totalCount) {
+        await load({ append: true });
+        show(Math.min(index + 1, state.photos.length - 1));
+      }
+    }
+
+    function filteringNow() {
+      return state.mode === "search" || state.unread || Object.values(state.filters).some(Boolean);
+    }
+
+    function hideShopify() {
+      viewerShop.hidden = true;
+      viewerShop.dataset.product = "";
+      viewerStage.classList.remove("pair");
+      viewerShopImg.removeAttribute("src");
+      viewerShopImg.alt = "";
+      viewerShopCap.textContent = "Shopify";
+    }
+
+    async function showShopify(photo) {
+      const productId = photo.productId || "";
+      if (!productId) {
+        hideShopify();
+        return;
+      }
+      if (viewerShop.dataset.product === productId && viewerShopImg.getAttribute("src")) return;
+      const ticket = ++shopTicket;
+      viewerShop.dataset.product = productId;
+      viewerShop.hidden = false;
+      viewerStage.classList.add("pair");
+      viewerShopCap.textContent = "Shopify";
+      viewerShopImg.removeAttribute("src");
+      try {
+        let product = shopCache.get(productId);
+        if (!product) {
+          const response = await fetch(`/api/pair/product?id=${encodeURIComponent(productId)}`);
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.error || "Shopify has no photo for this product.");
+          product = body.product || {};
+          shopCache.set(productId, product);
+        }
+        if (ticket !== shopTicket) return;
+        const image = (product.images || [])[0];
+        if (!image || !image.url) {
+          hideShopify();
+          return;
+        }
+        viewerShopImg.src = image.url;
+        viewerShopImg.alt = image.alt || product.title || "Shopify";
+        viewerShopCap.textContent = [product.vendor, product.title].filter(Boolean).join(" · ") || "Shopify";
+      } catch {
+        if (ticket === shopTicket) hideShopify();
+      }
+    }
+
+    function beginRequest() {
+      if (state.timer) window.clearTimeout(state.timer);
+      state.timer = 0;
+      state.request += 1;
+      return state.request;
+    }
+
+    function schedule(fn, ms) {
+      if (state.timer) window.clearTimeout(state.timer);
+      state.timer = window.setTimeout(fn, ms);
+    }
+
+    function shownTotal(body) {
+      return filteringNow() ? (Number(body.matched) || 0) : (Number(body.total) || 0);
+    }
+
+    function cardMarkup(photo) {
+      return `<li>
+        <button type="button" class="card" data-id="${escapeHtml(photo.id)}" aria-label="Open ${escapeHtml(photo.name)}">
+          <img src="${escapeHtml(photo.thumb)}" alt="" loading="lazy">
+          <span class="meta"><strong>${escapeHtml(photo.name)}</strong><span>${escapeHtml(summary(photo))}</span></span>
+        </button>
+      </li>`;
+    }
+
+    function bindCard(button) {
+      button.addEventListener("click", () => {
+        const index = state.photos.findIndex((photo) => photo.id === button.dataset.id);
+        if (index >= 0) show(index);
+      });
+    }
+
+    function syncMore() {
+      const more = state.photos.length > 0 && state.photos.length < state.totalCount;
+      moreEl.hidden = !more;
+      if (!more) moreEl.textContent = "";
+    }
+
+    function maybeFill() {
+      if (moreEl.hidden || state.flight) return;
+      const rect = moreEl.getBoundingClientRect();
+      if (rect.top <= window.innerHeight + 480) load({ append: true });
+    }
+
+    function paint(body, options = {}) {
+      const append = options.append === true;
+      const refresh = options.refresh === true;
+      if (body.facets) state.facets = body.facets;
+      if (body.folder && document.activeElement !== folderInput) folderInput.value = body.folder.custom ? body.folder.path : "";
+      const filtering = filteringNow();
+      const limit = Math.max(1, Number(body.limit) || state.limit || 50);
+      state.limit = limit;
+      state.totalCount = shownTotal(body);
+      if (document.activeElement !== sizeEl) sizeEl.value = String(limit);
+      const read = body.read || 0;
+      const library = body.total || 0;
+      const unreadCount = Number(body.unread);
+      if (Number.isFinite(unreadCount)) unreadBtn.textContent = unreadCount ? `Unread ${unreadCount.toLocaleString()}` : "Unread";
+      unreadBtn.classList.toggle("on", state.unread);
+      unreadBtn.setAttribute("aria-pressed", state.unread ? "true" : "false");
+      statusEl.querySelector("strong").textContent = state.mode === "search" ? `${body.matched || 0} matches` : state.unread ? `${body.matched || 0} unread` : filtering ? `${body.matched || 0} photos` : `${read} read`;
+      progressEl.textContent = state.mode === "search" ? `from ${read} read photos` : state.unread ? `${read} read in the library` : filtering ? `${read} read in the library` : `${library} photos in the library`;
+      clearBtn.hidden = state.mode !== "search";
+      const running = Boolean(body.job && body.job.running);
+      if (running && body.job.reader) readerEl.value = body.job.reader === "auto" ? "auto" : "setup";
+      readerEl.disabled = running;
+      readBtn.disabled = running || (filtering && !state.unread);
+      paintSort();
+      paintFacets(state.facets || {});
+      paintMerge((state.facets || {}).model || []);
+      const job = body.job || {};
+      if (job.running) jobEl.textContent = `Reading ${job.done} of ${job.total}${job.current ? ` · ${job.current}` : ""}`;
+      else if (job.error) jobEl.textContent = job.error;
+      else if (body.note && !append) jobEl.textContent = body.note;
+      else if (!job.running && !job.error) jobEl.textContent = "";
+      jobEl.className = job.error || (body.note && !append) ? "note" : "ok";
+      const incoming = body.photos || [];
+      if (append) {
+        const seen = new Set(state.photos.map((photo) => photo.id));
+        const extra = incoming.filter((photo) => !seen.has(photo.id));
+        if (!extra.length) state.totalCount = state.photos.length;
+        else {
+          state.photos = state.photos.concat(extra);
+          const holder = document.createElement("div");
+          holder.innerHTML = extra.map(cardMarkup).join("");
+          [...holder.children].forEach((node) => {
+            grid.appendChild(node);
+            bindCard(node.querySelector(".card"));
+          });
+        }
+      } else if (refresh && state.unread) {
+        state.photos = incoming;
+        grid.innerHTML = state.photos.length ? state.photos.map(cardMarkup).join("") : `<li class="empty">${escapeHtml(body.note || "Every photo in this library has been read.")}</li>`;
+        grid.querySelectorAll(".card").forEach(bindCard);
+      } else if (refresh) {
+        const byId = new Map(incoming.map((photo) => [photo.id, photo]));
+        state.photos = state.photos.map((photo) => byId.get(photo.id) || photo);
+        grid.querySelectorAll(".card").forEach((button) => {
+          const photo = byId.get(button.dataset.id);
+          if (!photo) return;
+          button.querySelector(".meta span").textContent = summary(photo);
+        });
+      } else {
+        state.photos = incoming;
+        state.readAt = 0;
+        grid.innerHTML = state.photos.length ? state.photos.map(cardMarkup).join("") : `<li class="empty">${escapeHtml(body.note || "No photos on this page.")}</li>`;
+        grid.querySelectorAll(".card").forEach(bindCard);
+      }
+      placeEl.textContent = state.totalCount ? `${state.photos.length} of ${state.totalCount}` : "";
+      syncMore();
+      if (state.openId && viewer.open) {
+        const index = state.photos.findIndex((photo) => photo.id === state.openId);
+        if (index >= 0) show(index);
+      }
+    }
+
+    function modelChoices(models) {
+      return (models || []).filter((item) => item.id !== "uncategorized" && item.count);
+    }
+
+    function paintAssign(photo) {
+      const items = modelChoices((state.facets || {}).model);
+      const current = (photo.models || [])[0] || "";
+      if (document.activeElement !== assignModel) {
+        assignModel.innerHTML = items.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}</option>`).join("");
+        if ([...assignModel.options].some((option) => option.value === current)) assignModel.value = current;
+      }
+      assignBtn.disabled = !photo.read || !items.length;
+    }
+
+    function paintMerge(models) {
+      const items = modelChoices(models);
+      const form = document.querySelector("#merge-form");
+      form.hidden = items.length < 2;
+      [mergeKeep, mergeDrop].forEach((select, index) => {
+        if (document.activeElement === select) return;
+        const current = select.value;
+        select.innerHTML = items.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}</option>`).join("");
+        const fallback = items[Math.min(index, items.length - 1)]?.id || "";
+        select.value = [...select.options].some((option) => option.value === current) ? current : fallback;
+      });
+      mergeBtn.disabled = items.length < 2;
+    }
+
+    function placePanel(details) {
+      const panel = details.querySelector(".facet-panel");
+      panel.style.left = "0";
+      panel.style.right = "auto";
+      const rect = panel.getBoundingClientRect();
+      if (rect.right > window.innerWidth - 16) {
+        panel.style.left = "auto";
+        panel.style.right = "0";
+      }
+    }
+
+    function closeFacets(except) {
+      document.querySelectorAll(".facet[open]").forEach((details) => {
+        if (details !== except) details.open = false;
+      });
+    }
+
+    function paintFacets(facets) {
+      document.querySelectorAll(".facet").forEach((row) => {
+        const key = row.dataset.facet;
+        const box = row.querySelector(".chips");
+        const items = facets[key] || [];
+        const chosen = items.find((item) => item.id === state.filters[key]);
+        const value = row.querySelector(".facet-value");
+        value.textContent = chosen ? chosen.label : "";
+        value.hidden = !chosen;
+        row.classList.toggle("has", Boolean(chosen));
+        if (!items.length) {
+          box.innerHTML = `<span class="wait">None filed yet.</span>`;
+          return;
+        }
+        box.innerHTML = items.map((item) => `
+          <button type="button" data-id="${escapeHtml(item.id)}" aria-pressed="${state.filters[key] === item.id ? "true" : "false"}" class="${state.filters[key] === item.id ? "on" : ""} ${item.count ? "" : "empty"}">${escapeHtml(item.label)} <span>${item.count}</span></button>`).join("");
+        box.querySelectorAll("button").forEach((button) => {
+          button.addEventListener("click", () => {
+            state.filters[key] = state.filters[key] === button.dataset.id ? "" : button.dataset.id;
+            state.unread = false;
+            state.mode = "library";
+            state.query = "";
+            if (state.sort === "relevance") state.sort = "newest";
+            q.value = "";
+            state.offset = 0;
+            state.openId = "";
+            row.open = false;
+            if (viewer.open) viewer.close();
+            reload();
+          });
+        });
+      });
+    }
+
+    function reload() {
+      state.offset = 0;
+      state.readAt = 0;
+      window.scrollTo(0, 0);
+      return load();
+    }
+
+    async function load(options = {}) {
+      const append = options.append === true;
+      const refresh = options.refresh === true;
+      if (append && (state.photos.length === 0 || state.photos.length >= state.totalCount)) return;
+      if (state.flight) {
+        if (refresh) schedule(() => load(options), 300);
+        return;
+      }
+      const request = beginRequest();
+      state.flight = true;
+      if (append) moreEl.textContent = "Loading more";
+      const offset = append ? state.photos.length : (refresh ? state.readAt : 0);
+      const params = new URLSearchParams({ offset: String(offset), limit: String(state.limit), sort: state.sort });
+      if (state.unread && state.mode !== "search") params.set("unread", "1");
+      else Object.entries(state.filters).forEach(([key, value]) => { if (value) params.set(key, value); });
+      const url = state.mode === "search"
+        ? `/api/find/search?q=${encodeURIComponent(state.query)}&${params}`
+        : `/api/find?${params}`;
+      try {
+        const response = await fetch(url);
+        const body = await response.json();
+        if (request !== state.request) return;
+        if (!response.ok) {
+          jobEl.textContent = body.error || "The library could not be read.";
+          jobEl.className = "note";
+          if (state.mode === "search") searchShopify(state.query, request);
+          return;
+        }
+        paint(body, { append, refresh });
+        if (state.mode === "search" && !append && !refresh) searchShopify(state.query, request);
+        else if (!append && !refresh) hideShopifySearch();
+        if (body.job && body.job.running) schedule(() => load({ refresh: true }), 1200);
+      } finally {
+        if (request === state.request) {
+          state.flight = false;
+          if (append && !moreEl.hidden) moreEl.textContent = "";
+        }
+      }
+      if (request === state.request && !refresh) maybeFill();
+    }
+
+    function hideShopifySearch() {
+      const box = document.querySelector("#shop");
+      box.hidden = true;
+      document.querySelector("#shop-hits").hidden = true;
+      document.querySelector("#shop-grid").innerHTML = "";
+      document.querySelector("#shop-note").textContent = "";
+    }
+
+    function shopifyRows(rows) {
+      const seen = new Set();
+      const unique = [];
+      for (const row of rows || []) {
+        if (!row || !row.productId || seen.has(row.productId)) continue;
+        seen.add(row.productId);
+        unique.push(row);
+        if (unique.length === 8) break;
+      }
+      return unique;
+    }
+
+    function showShopImage(image) {
+      state.openId = image.id;
+      viewerImg.dataset.id = image.id;
+      viewerName.textContent = image.name;
+      viewerPair.href = "/pair";
+      viewerProduct.textContent = [image.vendor, image.title].filter(Boolean).join(" · ");
+      viewerProduct.hidden = !viewerProduct.textContent;
+      viewerImg.alt = image.alt || image.name;
+      viewerImg.src = image.url;
+      viewerSummary.textContent = "Shopify product photo";
+      viewerRaw.hidden = true;
+      document.querySelector("#viewer-json").hidden = true;
+      hideShopify();
+      usePanel.hidden = true;
+      viewerPrev.disabled = true;
+      viewerNext.disabled = true;
+      if (!viewer.open) viewer.showModal();
+    }
+
+    async function openShopProduct(row, request) {
+      const note = document.querySelector("#shop-note");
+      const gridEl = document.querySelector("#shop-grid");
+      note.textContent = "Opening the Shopify photos.";
+      const response = await fetch("/api/pair/product?id=" + encodeURIComponent(row.productId));
+      const body = await response.json();
+      if (request !== state.request) return;
+      if (!response.ok) {
+        note.textContent = body.error || "That product has no image.";
+        gridEl.innerHTML = "";
+        return;
+      }
+      const product = body.product || {};
+      const images = (product.images || []).map((image, index) => ({
+        id: `shop-${product.productId}-${image.index ?? index}`,
+        productId: product.productId,
+        name: product.imageName || product.title || "Shopify photo",
+        title: product.title || "",
+        vendor: product.vendor || "",
+        alt: image.alt || "",
+        url: image.url,
+      }));
+      const label = [product.vendor, product.title].filter(Boolean).join(" · ");
+      note.textContent = images.length ? `${images.length} Shopify ${images.length === 1 ? "photo" : "photos"} on ${label}.` : "That product has no image.";
+      gridEl.innerHTML = images.map((image) => `<li><button type="button" class="card" data-shop-image="${escapeHtml(image.id)}"><img src="${escapeHtml(image.url)}" alt=""><span class="meta"><strong>${escapeHtml(image.name)}</strong><span>${escapeHtml(label)}</span></span></button></li>`).join("");
+      gridEl.querySelectorAll("[data-shop-image]").forEach((button) => {
+        const image = images.find((item) => item.id === button.dataset.shopImage);
+        if (image) button.addEventListener("click", () => showShopImage(image));
+      });
+    }
+
+    async function searchShopify(query, request) {
+      const box = document.querySelector("#shop");
+      const note = document.querySelector("#shop-note");
+      const hits = document.querySelector("#shop-hits");
+      const text = String(query || "").trim();
+      if (text.length < 2) {
+        hideShopifySearch();
+        return;
+      }
+      box.hidden = false;
+      note.textContent = "Looking through Shopify.";
+      let body = {};
+      let response;
+      try {
+        response = await fetch("/api/tether/products?q=" + encodeURIComponent(text));
+        body = await response.json();
+      } catch {
+        if (request !== state.request) return;
+        note.textContent = "Shopify search failed.";
+        hits.hidden = true;
+        return;
+      }
+      if (request !== state.request) return;
+      if (!response.ok) {
+        note.textContent = body.error || "Shopify search failed.";
+        hits.hidden = true;
+        return;
+      }
+      const rows = shopifyRows(body.products);
+      if (!rows.length) {
+        note.textContent = "No Shopify product matches.";
+        hits.hidden = true;
+        document.querySelector("#shop-grid").innerHTML = "";
+        return;
+      }
+      hits.hidden = rows.length < 2;
+      hits.innerHTML = rows.map((row, index) => {
+        const title = escapeHtml([row.vendor, row.title].filter(Boolean).join(" · "));
+        const thumb = row.preview ? `<img src="${escapeHtml(row.preview)}" alt="">` : "";
+        return `<li><button type="button" data-shop="${index}">${thumb}<span>${title}</span></button></li>`;
+      }).join("");
+      hits.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => openShopProduct(rows[Number(button.dataset.shop)], state.request));
+      });
+      if (rows.length === 1) await openShopProduct(rows[0], request);
+      else {
+        note.textContent = `${rows.length} Shopify products. Choose one.`;
+        document.querySelector("#shop-grid").innerHTML = "";
+      }
+    }
+
+    document.querySelector("#search-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      state.query = q.value.trim();
+      state.mode = state.query ? "search" : "library";
+      state.sort = state.mode === "search" ? "relevance" : "newest";
+      if (state.mode === "search") {
+        state.unread = false;
+        state.filters = { shot: "", pose: "", crop: "", model: "", piece: "", action: "" };
+      }
+      state.offset = 0;
+      reload();
+    });
+    clearBtn.addEventListener("click", () => {
+      q.value = "";
+      state.query = "";
+      state.mode = "library";
+      if (state.sort === "relevance") state.sort = "newest";
+      state.offset = 0;
+      reload();
+    });
+    sortEl.addEventListener("change", () => {
+      state.sort = sortEl.value;
+      state.offset = 0;
+      reload();
+    });
+    sizeEl.addEventListener("change", () => {
+      state.limit = Number(sizeEl.value);
+      state.offset = 0;
+      reload();
+    });
+    unreadBtn.addEventListener("click", () => {
+      state.unread = !state.unread;
+      if (state.unread) {
+        state.mode = "library";
+        state.query = "";
+        q.value = "";
+        state.filters = { shot: "", pose: "", crop: "", model: "", piece: "", action: "" };
+        if (state.sort === "relevance") state.sort = "newest";
+      }
+      state.openId = "";
+      if (viewer.open) viewer.close();
+      reload();
+    });
+    document.querySelector("#viewer-close").addEventListener("click", () => viewer.close());
+    viewerPrev.addEventListener("click", () => step(-1));
+    viewerNext.addEventListener("click", () => step(1));
+    document.querySelector("#viewer-json").addEventListener("click", () => {
+      viewerRaw.hidden = !viewerRaw.hidden;
+    });
+    viewer.addEventListener("click", (event) => {
+      if (event.target === viewer) viewer.close();
+    });
+    viewer.addEventListener("close", () => {
+      const button = grid.querySelector(`[data-id="${state.openId}"]`);
+      state.openId = "";
+      button?.focus();
+    });
+    viewer.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        step(1);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        step(-1);
+      }
+    });
+    async function chooseFolder(payload) {
+      const request = beginRequest();
+      folderUse.disabled = true;
+      folderPick.disabled = true;
+      if (payload.pick) jobEl.textContent = "Choose a folder in the window.";
+      const response = await fetch("/api/find/folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await response.json();
+      folderUse.disabled = false;
+      folderPick.disabled = false;
+      if (request !== state.request) return;
+      if (!response.ok) {
+        jobEl.textContent = body.error || "That folder could not be used.";
+        jobEl.className = "note";
+        return;
+      }
+      state.offset = 0;
+      state.readAt = 0;
+      state.mode = "library";
+      state.query = "";
+      q.value = "";
+      window.scrollTo(0, 0);
+      load();
+    }
+    folderUse.addEventListener("click", () => chooseFolder({ path: folderInput.value.trim() }));
+    folderInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        chooseFolder({ path: folderInput.value.trim() });
+      }
+    });
+    folderPick.addEventListener("click", () => chooseFolder({ pick: true }));
+    document.querySelector("#assign-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const index = state.photos.findIndex((photo) => photo.id === state.openId);
+      const photo = state.photos[index];
+      const model = assignModel.value;
+      if (!photo || !model) return;
+      const fixing = state.filters.model === "uncategorized";
+      assignBtn.disabled = true;
+      const response = await fetch("/api/find/assign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: photo.id, model }),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        jobEl.textContent = body.error || "That model could not be assigned.";
+        jobEl.className = "note";
+        assignBtn.disabled = false;
+        return;
+      }
+      if (fixing) {
+        state.openId = "";
+        state.offset = 0;
+        window.scrollTo(0, 0);
+        await load();
+      } else {
+        photo.models = [model];
+        const caption = grid.querySelector(`[data-id="${photo.id}"] .meta span`);
+        if (caption) caption.textContent = summary(photo);
+        await load({ refresh: true });
+      }
+      if (!viewer.open) return;
+      if (fixing) {
+        if (!state.photos.length) {
+          viewer.close();
+          return;
+        }
+        show(Math.min(index, state.photos.length - 1));
+      } else {
+        const same = state.photos.findIndex((item) => item.id === photo.id);
+        if (same >= 0) show(same);
+      }
+      jobEl.textContent = `${photo.name} is model ${model}.`;
+      jobEl.className = "ok";
+    });
+    document.querySelector("#merge-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const keep = mergeKeep.value;
+      const drop = mergeDrop.value;
+      if (!keep || !drop || keep === drop) {
+        jobEl.textContent = "Pick two different models.";
+        jobEl.className = "note";
+        return;
+      }
+      const keepLabel = mergeKeep.selectedOptions[0]?.textContent || keep;
+      const dropLabel = mergeDrop.selectedOptions[0]?.textContent || drop;
+      if (!window.confirm(`Fold ${dropLabel} into ${keepLabel}?`)) return;
+      mergeBtn.disabled = true;
+      const response = await fetch("/api/find/merge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keep, drop }),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        jobEl.textContent = body.error || "Those models could not be merged.";
+        jobEl.className = "note";
+        mergeBtn.disabled = false;
+        return;
+      }
+      if (state.filters.model === drop) state.filters.model = keep;
+      state.offset = 0;
+      window.scrollTo(0, 0);
+      await load();
+      jobEl.textContent = `${dropLabel} is now ${keepLabel}. ${body.photos} photos updated.`;
+      jobEl.className = "ok";
+    });
+    readBtn.addEventListener("click", async () => {
+      if (state.flight) return;
+      const unreadAt = state.photos.findIndex((photo) => !photo.read);
+      state.readAt = unreadAt >= 0 ? unreadAt : (state.photos.length < state.totalCount ? state.photos.length : 0);
+      const request = beginRequest();
+      state.flight = true;
+      readBtn.disabled = true;
+      readerEl.disabled = true;
+      try {
+        const response = await fetch("/api/find/batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ offset: state.readAt, limit: state.limit, sort: state.sort, reader: readerEl.value, unread: state.unread ? "1" : "" }),
+        });
+        const body = await response.json();
+        if (request !== state.request) return;
+        if (!response.ok) {
+          jobEl.textContent = body.error || "That page could not be read.";
+          jobEl.className = "note";
+          readBtn.disabled = false;
+          readerEl.disabled = false;
+          return;
+        }
+        paint(body, { refresh: true });
+        if (body.job && body.job.running) schedule(() => load({ refresh: true }), 1200);
+      } finally {
+        if (request === state.request) state.flight = false;
+      }
+    });
+    document.querySelectorAll(".facet").forEach((details) => {
+      details.addEventListener("toggle", () => {
+        if (!details.open) return;
+        closeFacets(details);
+        placePanel(details);
+      });
+    });
+    document.addEventListener("click", (event) => {
+      if (event.target.closest(".facet")) return;
+      closeFacets();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || viewer.open) return;
+      const open = document.querySelector(".facet[open]");
+      if (!open) return;
+      event.preventDefault();
+      open.open = false;
+      open.querySelector("summary")?.focus();
+    });
+    const moreObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) load({ append: true });
+    }, { rootMargin: "480px" });
+    const usePanel = document.querySelector("#use");
+    const useTools = document.querySelector("#use-tools");
+    const useNote = document.querySelector("#use-note");
+    const useTags = document.querySelector("#use-tags");
+    const useInstruction = document.querySelector("#use-instruction");
+    const useEdit = document.querySelector("#use-edit");
+    const useDownload = document.querySelector("#use-download");
+    const useAdmin = document.querySelector("#use-admin");
+    const useProduct = document.querySelector("#use-product");
+    const useProductHits = document.querySelector("#use-product-hits");
+    const useCollection = document.querySelector("#use-collection");
+    const useCollectionHits = document.querySelector("#use-collection-hits");
+    const useBlog = document.querySelector("#use-blog");
+    const useArticle = document.querySelector("#use-article");
+
+    function openPhoto() {
+      return state.photos.find((photo) => photo.id === state.openId) || null;
+    }
+
+    function useTarget() {
+      if (state.useImage) return state.useImage;
+      const photo = openPhoto();
+      if (!photo || !photo.kind || !photo.editorialId) return null;
+      return { kind: photo.kind, id: photo.editorialId, keywords: photo.keywords || [], url: photo.fileUrl || photo.full, name: photo.name, title: photo.title || "" };
+    }
+
+    function paintUseTags(words) {
+      useTags.innerHTML = (words || []).map((word) => `<button type="button" data-tag="${escapeHtml(word)}">${escapeHtml(word)} ×</button>`).join("");
+      useTags.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => changeUseTag({ untag: button.dataset.tag }));
+      });
+    }
+
+    function paintUse(photo) {
+      if (state.useFor !== photo.id) {
+        state.useFor = photo.id;
+        state.useImage = null;
+        useInstruction.value = "";
+        useArticle.value = photo.title || "";
+        useAdmin.hidden = true;
+      }
+      const linked = Boolean(photo.kind && photo.editorialId);
+      usePanel.hidden = false;
+      useTools.hidden = !linked;
+      useEdit.disabled = !linked;
+      useProduct.disabled = !linked;
+      useCollection.disabled = !linked;
+      useBlog.disabled = !linked;
+      useArticle.disabled = !linked;
+      document.querySelector("#use-tag").disabled = !linked;
+      document.querySelector("#use-tag-form button").disabled = !linked;
+      document.querySelector("#use-blog-add").disabled = !linked;
+      const target = useTarget();
+      paintUseTags(target ? target.keywords : []);
+      if (!linked) {
+        useNote.textContent = "This file is not in the photo library, so it can be filtered here and not edited.";
+        useDownload.hidden = true;
+        return;
+      }
+      if (!state.useImage) useNote.textContent = "";
+      const file = state.useImage || { url: photo.fileUrl || photo.full, name: photo.name };
+      useDownload.hidden = !file.url;
+      useDownload.href = file.url || "";
+      useDownload.download = file.name || photo.name || "editorial.jpg";
+    }
+
+    async function postUse(path, payload) {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "That did not save.");
+      return body;
+    }
+
+    function showUseAdmin(url, note) {
+      useNote.textContent = note || "Saved.";
+      useAdmin.hidden = !url;
+      if (url) useAdmin.href = url;
+    }
+
+    async function changeUseTag(body) {
+      const target = useTarget();
+      if (!target) return;
+      useNote.textContent = body.untag ? "Removing the tag." : "Saving the tag.";
+      try {
+        const image = await postUse("/api/editorial/tag", { kind: target.kind, id: target.id, ...body });
+        if (state.useImage && state.useImage.id === image.id) state.useImage = { ...state.useImage, ...image };
+        else {
+          const photo = openPhoto();
+          if (photo) photo.keywords = image.keywords || [];
+        }
+        paintUseTags(image.keywords || []);
+        useNote.textContent = body.untag ? "Tag removed." : "Tag saved.";
+        document.querySelector("#use-tag").value = "";
+      } catch (error) {
+        useNote.textContent = error.message;
+      }
+    }
+
+    function bindUseSearch(input, list, url, onPick) {
+      let wait = 0;
+      input.addEventListener("input", () => {
+        window.clearTimeout(wait);
+        wait = window.setTimeout(async () => {
+          const text = input.value.trim();
+          if (text.length < 2) {
+            list.hidden = true;
+            return;
+          }
+          const response = await fetch(url + encodeURIComponent(text));
+          const body = await response.json();
+          const rows = body.products || body.collections || [];
+          list.innerHTML = rows.slice(0, 8).map((row, index) => `<li><button type="button" data-index="${index}">${escapeHtml([row.vendor, row.title, row.sku].filter(Boolean).join(" · ") || row.title || "")}</button></li>`).join("");
+          list.hidden = !rows.length;
+          list.querySelectorAll("button").forEach((button) => {
+            button.addEventListener("click", () => onPick(rows[Number(button.dataset.index)]));
+          });
+        }, 220);
+      });
+    }
+
+    document.querySelector("#use-tag-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const word = document.querySelector("#use-tag").value.trim();
+      if (word) changeUseTag({ tag: word });
+    });
+    useEdit.addEventListener("click", async () => {
+      const target = useTarget();
+      const text = useInstruction.value.trim();
+      if (!target || !text) {
+        useNote.textContent = text ? "Open a library photo first." : "Write an instruction first.";
+        return;
+      }
+      useEdit.disabled = true;
+      useNote.textContent = "Editing.";
+      try {
+        const body = await postUse("/api/editorial/edit", { kind: target.kind, id: target.id, instruction: text });
+        state.useImage = body.image;
+        if (body.image && body.image.url) viewerImg.src = body.image.url;
+        useDownload.hidden = false;
+        useDownload.href = body.image.url;
+        useDownload.download = body.image.name || "editorial.jpg";
+        paintUseTags(body.image.keywords || []);
+        useNote.textContent = "The edit is ready.";
+      } catch (error) {
+        useNote.textContent = error.message;
+      }
+      useEdit.disabled = !useTarget();
+    });
+    bindUseSearch(useProduct, useProductHits, "/api/tether/products?q=", async (row) => {
+      useProductHits.hidden = true;
+      useProduct.value = [row.vendor, row.title].filter(Boolean).join(" · ");
+      const target = useTarget();
+      if (!target) return;
+      useNote.textContent = "Adding the photo to the product.";
+      try {
+        const body = await postUse("/api/editorial/product", { kind: target.kind, id: target.id, productId: row.productId });
+        showUseAdmin(body.adminUrl, body.note);
+      } catch (error) {
+        useNote.textContent = error.message;
+      }
+    });
+    bindUseSearch(useCollection, useCollectionHits, "/api/editorial/collections?q=", async (row) => {
+      useCollectionHits.hidden = true;
+      useCollection.value = row.title || "";
+      const target = useTarget();
+      if (!target) return;
+      useNote.textContent = "Setting the collection image.";
+      try {
+        const body = await postUse("/api/editorial/collection", { kind: target.kind, id: target.id, collectionId: row.id });
+        showUseAdmin(body.adminUrl, body.note);
+      } catch (error) {
+        useNote.textContent = error.message;
+      }
+    });
+    document.querySelector("#use-blog-add").addEventListener("click", async () => {
+      const target = useTarget();
+      if (!target || !useBlog.value) {
+        useNote.textContent = "Choose a blog.";
+        return;
+      }
+      useNote.textContent = "Saving the draft.";
+      try {
+        const body = await postUse("/api/editorial/blog", {
+          kind: target.kind,
+          id: target.id,
+          blogId: useBlog.value,
+          title: useArticle.value,
+        });
+        showUseAdmin(body.adminUrl, body.note);
+      } catch (error) {
+        useNote.textContent = error.message;
+      }
+    });
+    fetch("/api/editorial/blogs").then((response) => response.json()).then((body) => {
+      for (const blog of body.blogs || []) {
+        const option = document.createElement("option");
+        option.value = blog.id;
+        option.textContent = blog.title;
+        useBlog.appendChild(option);
+      }
+    }).catch(() => {});
+
+    moreObserver.observe(moreEl);
+    let scrollTick = 0;
+    window.addEventListener("scroll", () => {
+      if (scrollTick) return;
+      scrollTick = window.requestAnimationFrame(() => {
+        scrollTick = 0;
+        maybeFill();
+      });
+    }, { passive: true });
+    window.setInterval(maybeFill, 400);
+    load();
+  </script>
+</body>
+</html>

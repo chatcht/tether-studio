@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Face card</title>
+  <style>
+    :root {
+      --bg: #efece6;
+      --ink: #1c1915;
+      --muted: #6d665c;
+      --line: #d7d0c4;
+      --paper: #f7f4ee;
+      --danger: #8c3b2a;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    button, input, label { font-family: ui-sans-serif, system-ui, sans-serif; }
+    header { padding: 28px 32px 18px; border-bottom: 1px solid var(--line); }
+    h1 { font-size: 34px; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 6px; }
+    .lede { margin: 0; max-width: 46rem; color: var(--muted); font-size: 17px; line-height: 1.4; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1.15fr); min-height: calc(100vh - 140px); }
+    .finder { padding: 18px 20px 40px; min-width: 0; }
+    aside { border-left: 1px solid var(--line); padding: 28px 32px 48px; background: #fff; }
+    h2 {
+      margin: 18px 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .finder h2:first-child { margin-top: 0; }
+    input {
+      width: 100%;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    .targets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .targets button {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .targets button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .suggest { position: relative; z-index: 1; margin-top: 10px; }
+    .suggest:focus-within { z-index: 5; }
+    .hits {
+      position: absolute;
+      z-index: 6;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--line);
+      background: #fff;
+      max-height: 420px;
+      overflow: auto;
+      box-shadow: 0 8px 24px rgba(28, 25, 21, 0.12);
+    }
+    .hits[hidden] { display: none; }
+    .hits button {
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 8px 10px;
+      cursor: pointer;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hits img, .hits .thumb { width: 72px; height: 96px; object-fit: contain; background: var(--paper); flex: 0 0 auto; display: block; }
+    .hits span { min-width: 0; }
+    .meta { margin: 8px 0 0; color: var(--muted); font-size: 14px; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .strip, .grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .strip button, .grid button {
+      padding: 0;
+      border: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      position: relative;
+      color: var(--ink);
+    }
+    .strip button.on, .grid button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    .strip img, .grid img { width: 120px; height: 160px; object-fit: contain; display: block; background: var(--paper); }
+    .grid button em, .strip button em {
+      display: block;
+      max-width: 120px;
+      padding: 4px 4px 6px;
+      font-style: normal;
+      font-size: 11px;
+      line-height: 1.2;
+      text-align: left;
+    }
+    .grid button span, .strip button span {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 11px;
+      padding: 1px 5px;
+    }
+    .card {
+      min-height: 180px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px;
+      position: relative;
+    }
+    .card img { width: 100%; max-height: 280px; object-fit: contain; background: #fff; cursor: zoom-in; }
+    .card strong { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .card em { font-style: normal; font-size: 13px; }
+    .card .clear, .shot button.clear {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 12px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .card .clear { position: absolute; top: 8px; right: 8px; }
+    .quote, textarea {
+      width: 100%;
+      margin: 0;
+      padding: 12px 14px;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      font-size: 16px;
+      line-height: 1.4;
+      resize: vertical;
+    }
+    textarea { min-height: 96px; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .save-row { display: flex; margin-top: 8px; }
+    .save-row button, .saved .drop {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .saved { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .saved .row { display: flex; gap: 6px; align-items: stretch; }
+    .saved .use {
+      flex: 1;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      text-align: left;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .saved .use.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    .saved .use strong { display: block; }
+    .saved .use span {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 12px;
+    }
+    .saved .rename { color: var(--muted); background: transparent; border: 1px solid var(--line); padding: 10px 12px; cursor: pointer; }
+    .saved input { flex: 1; }
+    button.send, a.ghost {
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+    }
+    button.send.quiet, a.ghost.quiet { background: transparent; color: var(--ink); }
+    button.send:disabled { opacity: 0.45; cursor: default; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+    #stage { min-height: 280px; margin-top: 14px; background: var(--paper); border: 1px solid var(--line); display: grid; place-items: center; }
+    #stage img.lead { width: 100%; max-height: calc(100vh - 280px); object-fit: contain; cursor: zoom-in; }
+    #stage p { color: var(--muted); margin: 16px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
+    .results { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .results button.shot {
+      padding: 0;
+      border: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      position: relative;
+    }
+    .results button.shot.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    .results img { width: 92px; height: 122px; object-fit: contain; display: block; }
+    #zoom {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(28, 25, 21, 0.92);
+    }
+    #zoom.open { display: flex; }
+    #zoom img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-out; }
+    #compare {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: #1c1915;
+      display: flex;
+      flex-direction: column;
+      color: #f7f4ee;
+    }
+    .compare-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 14px 18px;
+      background: #f7f4ee;
+      border-bottom: 1px solid #d7d0c4;
+    }
+    .compare-bar button {
+      margin: 0;
+      background: #1c1915;
+      color: #f7f4ee;
+      border: 0;
+      padding: 8px 12px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .compare-pair {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+    }
+    .compare-pair figure {
+      margin: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: #111;
+    }
+    .compare-pair img {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      object-fit: contain;
+    }
+    .compare-pair figcaption {
+      padding: 8px 10px 10px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #b7b0a4;
+    }
+    .compare-pair .missing {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: #b7b0a4;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 14px;
+    }
+    @media (max-width: 860px) {
+      .compare-pair { grid-template-columns: 1fr; }
+    }
+    #crop[hidden] { display: none; }
+    #crop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #1c1915;
+      display: flex;
+      flex-direction: column;
+      color: #1c1915;
+    }
+    .crop-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 14px 18px;
+      background: #f7f4ee;
+      border-bottom: 1px solid #d7d0c4;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .crop-bar span { flex: 1 1 100%; color: #6d665c; font-size: 13px; }
+    .crop-bar button {
+      margin: 0;
+      background: #1c1915;
+      color: #f7f4ee;
+      border: 0;
+      padding: 8px 12px;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #crop-ratio.on { outline: 2px solid #1c1915; outline-offset: 2px; }
+    #crop-size-label { display: flex; align-items: center; gap: 8px; margin: 0; color: #6d665c; font-size: 13px; }
+    #crop-size { width: 160px; margin: 0; accent-color: #1c1915; }
+    #crop-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    #crop-image {
+      max-width: calc(100% - 48px);
+      max-height: calc(100% - 24px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    #crop-box {
+      position: absolute;
+      z-index: 2;
+      border: 1px solid #fff;
+      background: rgba(255, 255, 255, 0.01);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+      cursor: move;
+      touch-action: none;
+    }
+    #crop-box span {
+      position: absolute;
+      z-index: 3;
+      width: 22px;
+      height: 22px;
+      background: #fff;
+      border: 1px solid #1c1915;
+      touch-action: none;
+    }
+    #crop-box span[data-handle="nw"] { left: -11px; top: -11px; cursor: nwse-resize; }
+    #crop-box span[data-handle="ne"] { right: -11px; top: -11px; cursor: nesw-resize; }
+    #crop-box span[data-handle="sw"] { left: -11px; bottom: -11px; cursor: nesw-resize; }
+    #crop-box span[data-handle="se"] { right: -11px; bottom: -11px; cursor: nwse-resize; }
+    #status { flex: 1 1 100%; }
+    #status.bad { color: var(--danger); }
+    a.admin { color: var(--ink); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
+    @media (max-width: 800px) {
+      main { grid-template-columns: 1fr; }
+      aside { border-left: 0; border-top: 1px solid var(--line); }
+      header, .finder { padding-left: 16px; padding-right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Face card</h1>
+    <p class="lede">Pick one face. Then pick product photos. Each photo keeps its garment, pose, and frame, and takes the face card’s face.</p>
+  </header>
+  <main>
+    <section class="finder">
+      <h2>Choose for</h2>
+      <div class="targets" role="group" aria-label="Where the next photo goes">
+        <button type="button" id="target-face" aria-pressed="true">Face card</button>
+        <button type="button" id="target-photos" aria-pressed="false">Product photos</button>
+      </div>
+      <p class="meta" id="target-note">The next photo you click becomes the face card.</p>
+      <h2>Shopify</h2>
+      <div class="suggest">
+        <input id="product-q" type="search" placeholder="Title, brand, or SKU" autocomplete="off">
+        <ul class="hits" id="product-hits" hidden></ul>
+      </div>
+      <p class="meta" id="product-name"></p>
+      <div class="strip" id="product-images"></div>
+      <h2>Library</h2>
+      <div class="suggest">
+        <input id="find-q" type="search" placeholder="Garment, shot, or model" autocomplete="off">
+      </div>
+      <p class="meta" id="find-note">Search uses the descriptions saved on Find.</p>
+      <div class="grid" id="find-photos"></div>
+    </section>
+    <aside>
+      <h2>Face card</h2>
+      <div class="card" id="face-card"><strong>Reference</strong><em>Choose an image</em></div>
+      <h2>Product photos</h2>
+      <p class="meta" id="photo-count">Choose the photos to edit. One prompt is applied to each.</p>
+      <div class="strip" id="chosen"></div>
+      <h2>Prompt</h2>
+      <textarea id="prompt" maxlength="4000"></textarea>
+      <div class="save-row">
+        <button type="button" id="prompt-save">Save</button>
+      </div>
+      <p class="meta">Save keeps this wording. Click a saved prompt to use it again. Rename changes its label.</p>
+      <h2>Saved</h2>
+      <div class="saved" id="saved-prompts"></div>
+      <p class="meta">The face card is the reference. Each product photo is the photograph that gets edited.</p>
+      <div class="actions">
+        <button type="button" class="send" id="make" disabled>Make the images</button>
+        <p class="meta" id="status"></p>
+      </div>
+      <div id="stage"><p>The results show here.</p></div>
+      <p class="meta" id="file-name"></p>
+      <div class="results" id="results"></div>
+      <div class="actions" id="result-actions" hidden>
+        <a class="ghost" id="download" download>Download</a>
+        <button type="button" class="send quiet" id="compare-open">Before / after</button>
+        <button type="button" class="send quiet" id="crop-open">Crop</button>
+        <button type="button" class="send" id="upload">Upload to Shopify</button>
+        <button type="button" class="send quiet" id="upload-all">Upload all</button>
+        <a class="admin" id="admin" hidden target="_blank" rel="noreferrer">Open in admin</a>
+      </div>
+      <div id="product-for" hidden>
+        <h2>Product for this photo</h2>
+        <p class="meta" id="result-product">A Shopify product sets the file name and the upload.</p>
+        <div class="suggest">
+          <input id="upload-q" type="search" placeholder="Title, brand, or SKU" autocomplete="off">
+          <ul class="hits" id="upload-hits" hidden></ul>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <div id="zoom"><img alt=""></div>
+  <div id="compare" hidden>
+    <div class="compare-bar">
+      <button type="button" id="compare-close">Close</button>
+    </div>
+    <div class="compare-pair">
+      <figure>
+        <img id="compare-before" alt="Before">
+        <div class="missing" id="compare-missing" hidden>The original photo is not on this result.</div>
+        <figcaption>Before</figcaption>
+      </figure>
+      <figure>
+        <img id="compare-after" alt="After">
+        <figcaption>After</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div id="crop" hidden>
+    <div class="crop-bar">
+      <span>Drag a corner. 2:3 keeps the store frame.</span>
+      <button type="button" id="crop-ratio">2:3</button>
+      <label id="crop-size-label">Size <input id="crop-size" type="range" min="15" max="100" value="80"></label>
+      <button type="button" id="crop-apply">Apply</button>
+      <button type="button" id="crop-clear">Clear</button>
+      <button type="button" id="crop-cancel">Cancel</button>
+    </div>
+    <div id="crop-stage">
+      <img id="crop-image" alt="">
+      <div id="crop-box">
+        <span data-handle="nw"></span>
+        <span data-handle="ne"></span>
+        <span data-handle="sw"></span>
+        <span data-handle="se"></span>
+      </div>
+    </div>
+  </div>
+  <script>
+    const prompt = document.querySelector("#prompt");
+    const promptSave = document.querySelector("#prompt-save");
+    const savedEl = document.querySelector("#saved-prompts");
+    let savedPrompts = [];
+    let renamingId = "";
+    const targetFace = document.querySelector("#target-face");
+    const targetPhotos = document.querySelector("#target-photos");
+    const targetNote = document.querySelector("#target-note");
+    const productQuery = document.querySelector("#product-q");
+    const productHits = document.querySelector("#product-hits");
+    const productName = document.querySelector("#product-name");
+    const productImages = document.querySelector("#product-images");
+    const findQuery = document.querySelector("#find-q");
+    const findNote = document.querySelector("#find-note");
+    const findPhotos = document.querySelector("#find-photos");
+    const faceCard = document.querySelector("#face-card");
+    const photoCount = document.querySelector("#photo-count");
+    const chosenEl = document.querySelector("#chosen");
+    const make = document.querySelector("#make");
+    const statusEl = document.querySelector("#status");
+    const stage = document.querySelector("#stage");
+    const fileNameEl = document.querySelector("#file-name");
+    const resultsEl = document.querySelector("#results");
+    const resultActions = document.querySelector("#result-actions");
+    const download = document.querySelector("#download");
+    const uploadButton = document.querySelector("#upload");
+    const uploadAll = document.querySelector("#upload-all");
+    const adminLink = document.querySelector("#admin");
+    const resultProduct = document.querySelector("#result-product");
+    const uploadQuery = document.querySelector("#upload-q");
+    const uploadHits = document.querySelector("#upload-hits");
+    const zoom = document.querySelector("#zoom");
+    const zoomImg = zoom.querySelector("img");
+
+    let picking = "face";
+    let busy = false;
+    let product = null;
+    let library = [];
+    let face = null;
+    let photos = [];
+    let results = [];
+    let result = null;
+    let productTimer = 0;
+    let findTimer = 0;
+    let uploadTimer = 0;
+    let findTicket = 0;
+
+    function escapeHtml(value) {
+      return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    }
+
+    function setStatus(text, bad) {
+      statusEl.textContent = text || "";
+      statusEl.classList.toggle("bad", Boolean(bad));
+    }
+
+    function sameImage(left, right) {
+      if (!left || !right) return false;
+      if (left.source === "shopify" && right.source === "shopify") return left.productId === right.productId && left.index === right.index;
+      if (left.source === "find" && right.source === "find") return left.id === right.id;
+      return false;
+    }
+
+    function freshUrl(url) {
+      return url + (String(url).includes("?") ? "&" : "?") + "v=" + Date.now();
+    }
+
+    function productLabel(row) {
+      return [row.vendor, row.title].filter(Boolean).join(" · ");
+    }
+
+    function setTarget(next) {
+      picking = next;
+      targetFace.setAttribute("aria-pressed", next === "face" ? "true" : "false");
+      targetPhotos.setAttribute("aria-pressed", next === "photos" ? "true" : "false");
+      targetNote.textContent = next === "face"
+        ? "The next photo you click becomes the face card."
+        : "The next photo you click is added to the product photos.";
+      paintPickers();
+    }
+
+    function mark(item) {
+      if (sameImage(face, item)) return "<span>Face</span>";
+      if (photos.some((photo) => sameImage(photo, item))) return "<span>Photo</span>";
+      return "";
+    }
+
+    function paintFace() {
+      if (!face) {
+        faceCard.innerHTML = "<strong>Reference</strong><em>Choose an image</em>";
+        return;
+      }
+      faceCard.innerHTML = `<strong>Reference</strong><button type="button" class="clear" id="face-clear">Remove</button><img src="${escapeHtml(face.preview)}" alt=""><em>${escapeHtml(face.label || "Face card")}</em>`;
+      faceCard.querySelector("#face-clear").addEventListener("click", (event) => {
+        event.stopPropagation();
+        face = null;
+        paint();
+      });
+      const image = faceCard.querySelector("img");
+      image.addEventListener("click", () => openZoom(face.full || face.preview));
+    }
+
+    function paintChosen() {
+      photoCount.textContent = photos.length
+        ? `${photos.length === 1 ? "1 photo" : `${photos.length} photos`}. One prompt is applied to each.`
+        : "Choose the photos to edit. One prompt is applied to each.";
+      chosenEl.innerHTML = photos.map((item, index) => `
+        <button type="button" data-remove="${index}" title="Remove">
+          <img src="${escapeHtml(item.preview)}" alt="">
+          <em>${escapeHtml(item.label || "Photo")}</em>
+        </button>
+      `).join("");
+      chosenEl.querySelectorAll("[data-remove]").forEach((button) => {
+        button.addEventListener("click", () => {
+          photos.splice(Number(button.dataset.remove), 1);
+          paint();
+        });
+      });
+    }
+
+    function paintPickers() {
+      const images = product ? product.images || [] : [];
+      productImages.innerHTML = images.map((image) => {
+        const item = { source: "shopify", productId: product.productId, index: image.index };
+        const on = sameImage(face, item) || photos.some((photo) => sameImage(photo, item)) ? " on" : "";
+        return `<button type="button" class="${on}" data-index="${image.index}">${mark(item)}<img src="${escapeHtml(image.url)}" alt=""></button>`;
+      }).join("");
+      productImages.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => {
+          const image = images.find((item) => item.index === Number(button.dataset.index));
+          if (image) choose(shopifyItem(product, image));
+        });
+      });
+      findPhotos.innerHTML = library.map((image) => {
+        const item = { source: "find", id: image.id };
+        const on = sameImage(face, item) || photos.some((photo) => sameImage(photo, item)) ? " on" : "";
+        return `<button type="button" class="${on}" data-id="${escapeHtml(image.id)}">${mark(item)}<img src="${escapeHtml(image.thumb)}" alt=""><em>${escapeHtml(findLabel(image))}</em></button>`;
+      }).join("");
+      findPhotos.querySelectorAll("[data-id]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const image = library.find((item) => item.id === button.dataset.id);
+          if (image) choose(findItem(image));
+        });
+      });
+    }
+
+    function paintResult() {
+      const ready = Boolean(face) && photos.length > 0 && Boolean(prompt.value.trim()) && !busy;
+      make.disabled = !ready;
+      make.textContent = photos.length > 1 ? "Make the images" : "Make the image";
+      if (!results.length) {
+        stage.innerHTML = "<p>The results show here.</p>";
+        fileNameEl.textContent = "";
+        resultsEl.innerHTML = "";
+        resultActions.hidden = true;
+        document.querySelector("#product-for").hidden = true;
+        closeCompare();
+        return;
+      }
+      const current = result || results[0];
+      result = current;
+      const fresh = freshUrl(current.url);
+      stage.innerHTML = `<img class="lead" src="${escapeHtml(fresh)}" alt="${escapeHtml(current.imageAlt || "")}">`;
+      stage.querySelector("img").addEventListener("click", () => openZoom(fresh));
+      fileNameEl.textContent = current.fileName || "";
+      resultsEl.innerHTML = results.map((item, index) => {
+        const on = item.id === current.id ? " on" : "";
+        return `<button type="button" class="shot${on}" data-result="${index}"><img src="${escapeHtml(freshUrl(item.url))}" alt=""></button>`;
+      }).join("");
+      resultsEl.querySelectorAll("[data-result]").forEach((button) => {
+        button.addEventListener("click", () => {
+          result = results[Number(button.dataset.result)] || result;
+          adminLink.hidden = true;
+          paintResult();
+        });
+      });
+      resultActions.hidden = false;
+      document.querySelector("#product-for").hidden = false;
+      download.href = fresh;
+      download.download = current.fileName || "tether-studio-face.jpg";
+      const named = [current.vendor, current.title].filter(Boolean).join(" · ");
+      resultProduct.textContent = named || "Pick a Shopify product so this file gets a product name.";
+      uploadAll.hidden = results.length < 2;
+      if (!compareLayer.hidden) openCompare();
+    }
+
+    function promptLabel(item) {
+      const name = String(item.name || "").trim();
+      return name || item.text;
+    }
+
+    function paintSaved() {
+      const current = prompt.value.trim();
+      const draft = savedEl.querySelector("[data-rename-input]");
+      const draftValue = draft ? draft.value : null;
+      savedEl.innerHTML = savedPrompts.length
+        ? savedPrompts.map((item) => {
+          if (renamingId === item.id) {
+            const value = draftValue !== null ? draftValue : (item.name || "");
+            return `<div class="row"><input data-rename-input="${escapeHtml(item.id)}" value="${escapeHtml(value)}" maxlength="80" placeholder="Name"><button type="button" class="rename" data-rename-save="${escapeHtml(item.id)}">Save name</button><button type="button" class="drop" data-rename-cancel>Cancel</button></div>`;
+          }
+          const on = current === item.text ? " on" : "";
+          const detail = item.name ? `<span>${escapeHtml(item.text)}</span>` : "";
+          return `<div class="row"><button type="button" class="use${on}" data-id="${escapeHtml(item.id)}"><strong>${escapeHtml(promptLabel(item))}</strong>${detail}</button><button type="button" class="rename" data-rename="${escapeHtml(item.id)}">Rename</button><button type="button" class="drop" data-drop="${escapeHtml(item.id)}">Remove</button></div>`;
+        }).join("")
+        : `<p class="meta">Saved prompts show here.</p>`;
+    }
+
+    async function storePrompt(text) {
+      const response = await fetch("/api/face/prompts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "That prompt was not saved.");
+      return body.prompts || [];
+    }
+
+    async function loadSaved() {
+      const response = await fetch("/api/face/prompts");
+      const body = await response.json();
+      savedPrompts = response.ok ? (body.prompts || []) : [];
+      if (!prompt.value.trim() && savedPrompts[0]) prompt.value = savedPrompts[0].text;
+      paintSaved();
+      paintResult();
+    }
+
+    function paint() {
+      paintFace();
+      paintChosen();
+      paintPickers();
+      paintResult();
+      paintSaved();
+    }
+
+    function shopifyItem(chosen, image) {
+      return {
+        source: "shopify",
+        productId: chosen.productId,
+        index: image.index,
+        preview: image.url,
+        full: image.url,
+        url: image.url,
+        label: productLabel(chosen),
+        fileName: chosen.imageName || "",
+        imageAlt: chosen.imageAlt || "",
+        title: chosen.title || "",
+        vendor: chosen.vendor || "",
+      };
+    }
+
+    function findLabel(image) {
+      const read = image.read || {};
+      const garments = (read.garments || []).slice(0, 2).map((item) => [item.color, item.type].filter(Boolean).join(" ")).filter(Boolean);
+      const model = (image.models || [])[0];
+      return [model ? `Model ${model}` : "", garments.join(", ") || read.note || "", image.name].filter(Boolean).join(" · ");
+    }
+
+    function findItem(image) {
+      return {
+        source: "find",
+        id: image.id,
+        preview: image.thumb,
+        full: image.full || image.thumb,
+        label: findLabel(image),
+      };
+    }
+
+    function choose(item) {
+      if (busy) return;
+      if (picking === "face") {
+        face = item;
+        photos = photos.filter((photo) => !sameImage(photo, item));
+      } else if (sameImage(face, item)) {
+        setStatus("That photo is the face card.", true);
+        return;
+      } else {
+        const index = photos.findIndex((photo) => sameImage(photo, item));
+        if (index >= 0) photos.splice(index, 1);
+        else if (photos.length >= 24) {
+          setStatus("Choose up to 24 photos.", true);
+          return;
+        } else photos.push(item);
+      }
+      setStatus("");
+      paint();
+    }
+
+    function showHits(list, rows, empty, chooseRow) {
+      list.hidden = false;
+      list.innerHTML = rows.length
+        ? rows.map((row, index) => {
+          const thumb = row.preview ? `<img src="${escapeHtml(row.preview)}" alt="">` : `<span class="thumb"></span>`;
+          return `<li><button type="button" data-index="${index}">${thumb}<span>${escapeHtml(productLabel(row) || row.name || "Product")}</span></button></li>`;
+        }).join("")
+        : `<li><button type="button">${escapeHtml(empty)}</button></li>`;
+      list.querySelectorAll("button").forEach((button) => {
+        const row = rows[Number(button.dataset.index)];
+        if (!row) return;
+        button.addEventListener("click", () => chooseRow(row));
+      });
+    }
+
+    async function searchProducts(query, list, onChoose) {
+      const text = query.trim();
+      const ticket = (list._ticket || 0) + 1;
+      list._ticket = ticket;
+      if (text.length < 2) {
+        list.hidden = true;
+        return;
+      }
+      list.hidden = false;
+      list.innerHTML = `<li><button type="button">Searching.</button></li>`;
+      const response = await fetch("/api/tether/products?q=" + encodeURIComponent(text));
+      const body = await response.json();
+      if (list._ticket !== ticket) return;
+      if (!response.ok) {
+        showHits(list, [], body.error || "Search failed", onChoose);
+        return;
+      }
+      const seen = new Set();
+      const rows = [];
+      for (const row of body.products || []) {
+        if (seen.has(row.productId)) continue;
+        seen.add(row.productId);
+        rows.push(row);
+      }
+      showHits(list, rows, "No matching product", onChoose);
+    }
+
+    async function openProduct(row) {
+      productHits.hidden = true;
+      productQuery.value = "";
+      productName.textContent = "Looking up the product.";
+      productImages.innerHTML = "";
+      const response = await fetch("/api/pair/product?id=" + encodeURIComponent(row.productId));
+      const body = await response.json();
+      if (!response.ok) {
+        product = null;
+        productName.textContent = body.error || "That product could not be opened.";
+        return;
+      }
+      product = body.product;
+      productName.textContent = productLabel(product);
+      paintPickers();
+    }
+
+    async function searchLibrary() {
+      const text = findQuery.value.trim();
+      const ticket = ++findTicket;
+      if (text.length < 2) {
+        library = [];
+        findNote.textContent = "Search uses the descriptions saved on Find.";
+        paintPickers();
+        return;
+      }
+      const response = await fetch("/api/find/search?q=" + encodeURIComponent(text) + "&limit=24");
+      const body = await response.json();
+      if (ticket !== findTicket) return;
+      if (!response.ok) {
+        library = [];
+        findNote.textContent = body.error || "That search failed.";
+        paintPickers();
+        return;
+      }
+      library = body.photos || [];
+      findNote.textContent = body.note || (library.length ? `${body.matched || library.length} photos match.` : "No read photo matches.");
+      paintPickers();
+    }
+
+    function payload(item) {
+      if (item.source === "shopify") return { source: "shopify", productId: item.productId, index: item.index, url: item.url || item.full || item.preview };
+      return { source: "find", id: item.id };
+    }
+
+    function remember(body, item) {
+      return {
+        ...body,
+        productId: body.productId || item.productId || "",
+        fileName: body.fileName || item.fileName || "tether-studio-face.jpg",
+        imageAlt: body.imageAlt || item.imageAlt || "",
+        title: body.title || item.title || "",
+        vendor: body.vendor || item.vendor || "",
+        label: item.label || "",
+        before: item.full || item.preview || "",
+      };
+    }
+
+    async function run() {
+      const text = prompt.value.trim();
+      if (busy || !face || !photos.length || !text) return;
+      const queue = photos.slice();
+      busy = true;
+      results = [];
+      result = null;
+      adminLink.hidden = true;
+      paint();
+      try {
+        savedPrompts = await storePrompt(text);
+        paintSaved();
+      } catch (error) {
+        busy = false;
+        paint();
+        setStatus(error.message, true);
+        return;
+      }
+      let made = 0;
+      const errors = [];
+      for (let index = 0; index < queue.length; index += 1) {
+        const item = queue[index];
+        setStatus(`Making ${index + 1} of ${queue.length}.`);
+        try {
+          const response = await fetch("/api/face", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ face: payload(face), main: payload(item), prompt: text }),
+          });
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.error || "That image was not made.");
+          const shot = remember(body, item);
+          results.push(shot);
+          result = shot;
+          made += 1;
+          paintResult();
+        } catch (error) {
+          errors.push(`${item.label || "Photo"}: ${error.message}`);
+        }
+      }
+      busy = false;
+      paint();
+      if (!made && errors.length) setStatus(errors[0], true);
+      else if (errors.length) setStatus(`${made} ready. ${errors[0]}`, true);
+      else setStatus(made === 1 ? "The image is ready." : `${made} images are ready.`);
+    }
+
+    async function uploadOne(item) {
+      if (!item.productId) throw new Error("Pick a Shopify product for this photo.");
+      const response = await fetch("/api/face/product", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: item.id, productId: item.productId }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "That photo was not added.");
+      Object.assign(item, {
+        productId: body.productId || item.productId,
+        fileName: body.fileName || item.fileName,
+        imageAlt: body.imageAlt || item.imageAlt,
+        title: body.title || item.title,
+        vendor: body.vendor || item.vendor,
+        adminUrl: body.adminUrl || item.adminUrl || "",
+      });
+      return body;
+    }
+
+    async function uploadCurrent() {
+      if (!result || busy) return;
+      busy = true;
+      paintResult();
+      setStatus("Saving it on the product.");
+      try {
+        const body = await uploadOne(result);
+        if (body.adminUrl) {
+          adminLink.hidden = false;
+          adminLink.href = body.adminUrl;
+        }
+        setStatus("The photo is on the product.");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+      busy = false;
+      paint();
+    }
+
+    async function uploadEvery() {
+      const queue = results.filter((item) => item.productId);
+      if (!queue.length || busy) {
+        setStatus("Pick a Shopify product for each photo first.", true);
+        return;
+      }
+      busy = true;
+      paintResult();
+      let saved = 0;
+      try {
+        for (let index = 0; index < queue.length; index += 1) {
+          setStatus(`Saving ${index + 1} of ${queue.length} on the product.`);
+          const body = await uploadOne(queue[index]);
+          saved += 1;
+          if (body.adminUrl) {
+            adminLink.hidden = false;
+            adminLink.href = body.adminUrl;
+          }
+        }
+        const skipped = results.length - queue.length;
+        setStatus(skipped ? `${saved} photos are on the product. ${skipped} still need a product.` : `${saved === 1 ? "The photo is" : `${saved} photos are`} on the product.`);
+      } catch (error) {
+        setStatus(saved ? `${saved} saved. ${error.message}` : error.message, true);
+      }
+      busy = false;
+      paint();
+    }
+
+    function applyProduct(chosen) {
+      if (!result) return;
+      result.productId = chosen.productId;
+      result.fileName = chosen.imageName || result.fileName;
+      result.imageAlt = chosen.imageAlt || "";
+      result.title = chosen.title || "";
+      result.vendor = chosen.vendor || "";
+      uploadHits.hidden = true;
+      uploadQuery.value = "";
+      paintResult();
+      setStatus(`This photo will use ${chosen.imageName || "the product name"}.`);
+    }
+
+    async function chooseUploadProduct(row) {
+      uploadHits.hidden = true;
+      const response = await fetch("/api/pair/product?id=" + encodeURIComponent(row.productId));
+      const body = await response.json();
+      if (!response.ok) {
+        setStatus(body.error || "That product could not be opened.", true);
+        return;
+      }
+      applyProduct(body.product);
+    }
+
+    function openZoom(src) {
+      if (!src) return;
+      zoomImg.src = src;
+      zoom.classList.add("open");
+    }
+
+    function closeZoom() {
+      zoom.classList.remove("open");
+      zoomImg.removeAttribute("src");
+    }
+
+    targetFace.addEventListener("click", () => setTarget("face"));
+    targetPhotos.addEventListener("click", () => setTarget("photos"));
+    productQuery.addEventListener("input", () => {
+      clearTimeout(productTimer);
+      productTimer = setTimeout(() => searchProducts(productQuery.value, productHits, openProduct), 220);
+    });
+    findQuery.addEventListener("input", () => {
+      clearTimeout(findTimer);
+      findTimer = setTimeout(searchLibrary, 220);
+    });
+    uploadQuery.addEventListener("input", () => {
+      clearTimeout(uploadTimer);
+      uploadTimer = setTimeout(() => searchProducts(uploadQuery.value, uploadHits, chooseUploadProduct), 220);
+    });
+    make.addEventListener("click", run);
+    prompt.addEventListener("input", () => {
+      paintSaved();
+      paintResult();
+    });
+    promptSave.addEventListener("click", async () => {
+      const text = prompt.value.trim();
+      if (!text) {
+        setStatus("Write a prompt first.", true);
+        return;
+      }
+      promptSave.disabled = true;
+      try {
+        savedPrompts = await storePrompt(text);
+        paintSaved();
+        setStatus("Prompt saved.");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+      promptSave.disabled = false;
+    });
+    savedEl.addEventListener("click", async (event) => {
+      const rename = event.target.closest("[data-rename]");
+      if (rename) {
+        renamingId = rename.dataset.rename;
+        paintSaved();
+        const input = savedEl.querySelector("[data-rename-input]");
+        if (input) input.select();
+        return;
+      }
+      if (event.target.closest("[data-rename-cancel]")) {
+        renamingId = "";
+        paintSaved();
+        return;
+      }
+      const saveName = event.target.closest("[data-rename-save]");
+      if (saveName) {
+        await commitRename(saveName.dataset.renameSave);
+        return;
+      }
+      const use = event.target.closest("[data-id]");
+      if (use) {
+        const item = savedPrompts.find((row) => row.id === use.dataset.id);
+        if (!item) return;
+        prompt.value = item.text;
+        paintSaved();
+        paintResult();
+        return;
+      }
+      const drop = event.target.closest("[data-drop]");
+      if (!drop) return;
+      const response = await fetch("/api/face/prompts/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: drop.dataset.drop }),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        setStatus(body.error || "That prompt was not removed.", true);
+        return;
+      }
+      savedPrompts = body.prompts || [];
+      paintSaved();
+    });
+    savedEl.addEventListener("keydown", (event) => {
+      const input = event.target.closest("[data-rename-input]");
+      if (!input) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        commitRename(input.dataset.renameInput);
+      } else if (event.key === "Escape") {
+        renamingId = "";
+        paintSaved();
+      }
+    });
+    async function commitRename(id) {
+      const input = savedEl.querySelector(`[data-rename-input="${CSS.escape(id)}"]`);
+      const name = input ? input.value.trim() : "";
+      if (!name) {
+        setStatus("Name the prompt.", true);
+        return;
+      }
+      const response = await fetch("/api/face/prompts/rename", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, name }),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        setStatus(body.error || "That name was not saved.", true);
+        return;
+      }
+      renamingId = "";
+      savedPrompts = body.prompts || [];
+      paintSaved();
+      setStatus("Name saved.");
+    }
+    loadSaved();
+    uploadButton.addEventListener("click", uploadCurrent);
+    uploadAll.addEventListener("click", uploadEvery);
+    zoom.addEventListener("click", closeZoom);
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (!document.querySelector("#crop").hidden) closeCrop();
+      else if (!document.querySelector("#compare").hidden) closeCompare();
+      else closeZoom();
+    });
+
+    const compareLayer = document.querySelector("#compare");
+    const compareBefore = document.querySelector("#compare-before");
+    const compareAfter = document.querySelector("#compare-after");
+    const compareMissing = document.querySelector("#compare-missing");
+
+    function openCompare() {
+      if (!result) return;
+      const before = result.before || "";
+      compareBefore.hidden = !before;
+      compareMissing.hidden = Boolean(before);
+      if (before) compareBefore.src = before;
+      compareAfter.src = freshUrl(result.url);
+      compareAfter.alt = result.imageAlt || "After";
+      compareLayer.hidden = false;
+    }
+
+    function closeCompare() {
+      compareLayer.hidden = true;
+    }
+
+    document.querySelector("#compare-open").addEventListener("click", openCompare);
+    document.querySelector("#compare-close").addEventListener("click", closeCompare);
+
+    const cropLayer = document.querySelector("#crop");
+    const cropStage = document.querySelector("#crop-stage");
+    const cropImage = document.querySelector("#crop-image");
+    const cropBox = document.querySelector("#crop-box");
+    let cropDraft = null;
+    let cropDrag = null;
+
+    function placeCropBox() {
+      if (cropLayer.hidden || !cropDraft) return;
+      const stageBox = cropStage.getBoundingClientRect();
+      const img = cropImage.getBoundingClientRect();
+      if (!img.width || !img.height) return;
+      cropBox.hidden = false;
+      cropBox.style.left = `${img.left - stageBox.left + cropDraft.x * img.width}px`;
+      cropBox.style.top = `${img.top - stageBox.top + cropDraft.y * img.height}px`;
+      cropBox.style.width = `${Math.max(8, cropDraft.w * img.width)}px`;
+      cropBox.style.height = `${Math.max(8, cropDraft.h * img.height)}px`;
+    }
+
+    function imageAspect() {
+      if (cropImage.naturalWidth && cropImage.naturalHeight) return cropImage.naturalWidth / cropImage.naturalHeight;
+      const rect = cropImage.getBoundingClientRect();
+      return rect.height ? rect.width / rect.height : 2 / 3;
+    }
+
+    function ratioBox(center, scale) {
+      const aspect = imageAspect();
+      const ratio = 2 / 3;
+      let height = 1;
+      let width = (ratio / aspect) * height;
+      if (width > 1) {
+        width = 1;
+        height = (width * aspect) / ratio;
+      }
+      const size = Math.min(1, Math.max(0.15, scale));
+      width *= size;
+      height *= size;
+      let x = center.x - width / 2;
+      let y = center.y - height / 2;
+      x = Math.min(Math.max(0, x), 1 - width);
+      y = Math.min(Math.max(0, y), 1 - height);
+      return { x, y, w: width, h: height };
+    }
+
+    function applyTwoThree(scale) {
+      const center = cropDraft
+        ? { x: cropDraft.x + cropDraft.w / 2, y: cropDraft.y + cropDraft.h / 2 }
+        : { x: 0.5, y: 0.5 };
+      const size = scale == null ? Number(document.querySelector("#crop-size").value) / 100 || 0.8 : scale;
+      cropDraft = ratioBox(center, size);
+      document.querySelector("#crop-size").value = String(Math.round(size * 100));
+      document.querySelector("#crop-ratio").classList.add("on");
+      placeCropBox();
+    }
+
+    function cropPoint(clientX, clientY) {
+      const img = cropImage.getBoundingClientRect();
+      return {
+        x: img.width ? (clientX - img.left) / img.width : 0,
+        y: img.height ? (clientY - img.top) / img.height : 0,
+      };
+    }
+
+    function resizeRatioFromCorner(handle, origin, point) {
+      const aspect = imageAspect() || 1;
+      const frac = (2 / 3) / aspect;
+      const left = handle.includes("w");
+      const top = handle.includes("n");
+      const anchorX = left ? origin.x + origin.w : origin.x;
+      const anchorY = top ? origin.y + origin.h : origin.y;
+      const spanX = Math.abs(point.x - anchorX);
+      const spanY = Math.abs(point.y - anchorY);
+      let w;
+      let h;
+      if (Math.abs(point.x - anchorX) >= Math.abs(point.y - anchorY)) {
+        w = Math.max(0.08, spanX);
+        h = w / frac;
+      } else {
+        h = Math.max(0.08, spanY);
+        w = h * frac;
+      }
+      const maxW = Math.max(0.08, left ? anchorX : 1 - anchorX);
+      const maxH = Math.max(0.08, top ? anchorY : 1 - anchorY);
+      const fit = Math.min(1, maxW / w, maxH / h);
+      w *= fit;
+      h *= fit;
+      const x = Math.max(0, Math.min(left ? anchorX - w : anchorX, 1 - w));
+      const y = Math.max(0, Math.min(top ? anchorY - h : anchorY, 1 - h));
+      return { x, y, w, h };
+    }
+
+    function openCrop() {
+      if (!result) return;
+      closeZoom();
+      closeCompare();
+      cropDraft = null;
+      cropLayer.hidden = false;
+      const src = `/face-full/${encodeURIComponent(result.id)}?v=${Date.now()}`;
+      const place = () => requestAnimationFrame(() => applyTwoThree(0.8));
+      cropImage.onload = place;
+      if (cropImage.getAttribute("src") === src && cropImage.complete) place();
+      else cropImage.src = src;
+    }
+
+    function closeCrop() {
+      cropLayer.hidden = true;
+      cropDraft = null;
+      cropDrag = null;
+    }
+
+    async function saveCrop(crop) {
+      const response = await fetch("/api/face/crop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: result.id, crop }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "That crop did not save.");
+      result.url = body.url;
+      const match = results.find((item) => item.id === result.id);
+      if (match) match.url = body.url;
+      paintResult();
+      setStatus(crop ? "Crop saved." : "Crop cleared.");
+    }
+
+    cropBox.addEventListener("pointerdown", (event) => {
+      if (cropLayer.hidden || !cropDraft) return;
+      const handle = event.target.dataset.handle || "";
+      const corner = ["nw", "ne", "sw", "se"].includes(handle);
+      if (!corner && !event.target.closest("#crop-box")) return;
+      cropDrag = {
+        handle: corner ? handle : "move",
+        start: cropPoint(event.clientX, event.clientY),
+        origin: { ...cropDraft },
+      };
+      cropBox.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    cropBox.addEventListener("pointermove", (event) => {
+      if (!cropDrag || !cropDraft) return;
+      const point = cropPoint(event.clientX, event.clientY);
+      const dx = point.x - cropDrag.start.x;
+      const dy = point.y - cropDrag.start.y;
+      const origin = cropDrag.origin;
+      if (cropDrag.handle === "move") {
+        cropDraft = {
+          x: Math.min(Math.max(0, origin.x + dx), 1 - origin.w),
+          y: Math.min(Math.max(0, origin.y + dy), 1 - origin.h),
+          w: origin.w,
+          h: origin.h,
+        };
+        placeCropBox();
+        return;
+      }
+      cropDraft = resizeRatioFromCorner(cropDrag.handle, origin, point);
+      const full = ratioBox({ x: 0.5, y: 0.5 }, 1);
+      const scale = full.w ? Math.min(1, Math.max(0.15, cropDraft.w / full.w)) : 0.8;
+      document.querySelector("#crop-size").value = String(Math.round(scale * 100));
+      placeCropBox();
+    });
+    cropBox.addEventListener("pointerup", () => { cropDrag = null; });
+    cropBox.addEventListener("pointercancel", () => { cropDrag = null; });
+    window.addEventListener("resize", () => { if (!cropLayer.hidden) placeCropBox(); });
+    document.querySelector("#crop-ratio").addEventListener("click", () => applyTwoThree());
+    document.querySelector("#crop-size").addEventListener("input", () => {
+      const center = cropDraft
+        ? { x: cropDraft.x + cropDraft.w / 2, y: cropDraft.y + cropDraft.h / 2 }
+        : { x: 0.5, y: 0.5 };
+      cropDraft = ratioBox(center, Number(document.querySelector("#crop-size").value) / 100);
+      placeCropBox();
+    });
+    document.querySelector("#crop-cancel").addEventListener("click", closeCrop);
+    document.querySelector("#crop-open").addEventListener("click", openCrop);
+    document.querySelector("#crop-apply").addEventListener("click", async () => {
+      if (!result || !cropDraft) return;
+      const button = document.querySelector("#crop-apply");
+      button.disabled = true;
+      const draft = { ...cropDraft };
+      closeCrop();
+      try {
+        await saveCrop(draft);
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+      button.disabled = false;
+    });
+    document.querySelector("#crop-clear").addEventListener("click", async () => {
+      if (!result) return;
+      closeCrop();
+      try {
+        await saveCrop(null);
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+
+    paint();
+  </script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home</title>
+  <style>
+    :root {
+      --bg: #101114;
+      --ink: #e8eaed;
+      --muted: #9aa0ab;
+      --line: #2c313a;
+      --card: #1a1d24;
+      --bar: #2a3140;
+      --online: #8eb4ff;
+      --sell: #7dcea0;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 28px 32px 8px; }
+    h1 { margin: 0; font-size: 34px; font-weight: 560; letter-spacing: -0.03em; }
+    .season { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+    .season select {
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+    }
+    .season select:focus-visible { outline: 2px solid var(--online); outline-offset: 2px; }
+    h2 {
+      margin: 28px 0 12px;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    main { padding: 8px 32px 48px; }
+    .menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .menu a {
+      display: block;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 14px 16px;
+      color: inherit;
+      text-decoration: none;
+      min-height: 96px;
+    }
+    .menu a:hover { border-color: #465066; }
+    .menu strong { display: block; font-size: 16px; margin-bottom: 6px; }
+    .menu span { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
+    .vendors { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .vendor { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+    .vendor-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .vendor-top span { color: var(--muted); font-size: 13px; }
+    .meter { display: grid; grid-template-columns: 92px 1fr 36px; gap: 8px; align-items: center; margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .track { height: 8px; background: var(--bar); border-radius: 99px; overflow: hidden; }
+    .track i { display: block; height: 100%; border-radius: 99px; }
+    .track.online i { background: var(--online); }
+    .track.sell i { background: var(--sell); }
+    .types { margin-top: 8px; }
+    .types summary {
+      width: fit-content;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .types summary:focus-visible { outline: 2px solid var(--online); outline-offset: 2px; }
+    .type-list { margin-top: 4px; }
+    .type-list .meter { grid-template-columns: minmax(0, 1.2fr) 1fr 36px; }
+    .type-list .meter span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tasks { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .task {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      min-height: 180px;
+      max-height: 420px;
+      overflow: auto;
+    }
+    .task h2 { margin: 0; padding: 12px 14px; position: sticky; top: 0; background: var(--card); }
+    .task a, .task p {
+      display: block;
+      padding: 8px 14px;
+      border-top: 1px solid var(--line);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+    }
+    .task a:hover { background: #22262e; }
+    .task small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .task p { color: var(--muted); }
+    #status { color: var(--muted); margin: 18px 0; }
+    #status.bad { color: #e08b7d; }
+    @media (max-width: 800px) {
+      header, main { padding-left: 16px; padding-right: 16px; }
+      .tasks, .vendors { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Home</h1>
+    <label class="season">Sales period
+      <select id="season" aria-label="Sales period">
+        <option value="30D" selected>Last 30 days</option>
+        <option value="90D">Last 90 days</option>
+      </select>
+    </label>
+  </header>
+  <main>
+    <p id="status">Loading the desk.</p>
+    <h2>Vendors</h2>
+    <div class="vendors" id="vendors"></div>
+    <div class="tasks">
+      <section class="task" id="missing"></section>
+      <section class="task" id="thin"></section>
+    </div>
+  </main>
+  <script>
+    const statusEl = document.querySelector("#status");
+    const vendorsEl = document.querySelector("#vendors");
+    const missingEl = document.querySelector("#missing");
+    const thinEl = document.querySelector("#thin");
+    const seasonEl = document.querySelector("#season");
+    let request = 0;
+
+    function escapeHtml(value) {
+      return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    }
+
+    function bar(label, percent, kind) {
+      const width = Math.max(0, Math.min(100, Number(percent) || 0));
+      return `<div class="meter"><span>${escapeHtml(label)}</span><div class="track ${kind}"><i style="width:${width}%"></i></div><span>${width}%</span></div>`;
+    }
+
+    function taskList(title, rows, empty) {
+      const items = rows.length
+        ? rows.map((row) => `<a href="${escapeHtml(row.adminUrl)}" target="_blank" rel="noreferrer">${escapeHtml(row.title)}<small>${escapeHtml(row.vendor)}</small></a>`).join("")
+        : `<p>${empty}</p>`;
+      return `<h2>${escapeHtml(title)}</h2>${items}`;
+    }
+
+    function typeMenu(types) {
+      const rows = types || [];
+      if (!rows.length) return "";
+      const items = rows.map((row) => bar(row.type, row.sellThrough, "sell")).join("");
+      return `<details class="types"><summary>By product type</summary><div class="type-list">${items}</div></details>`;
+    }
+
+    function paint(data) {
+      vendorsEl.innerHTML = (data.vendors || []).map((row) => (
+        `<article class="vendor"><div class="vendor-top"><strong>${escapeHtml(row.vendor)}</strong><span>${row.products} products</span></div>${bar("Online", row.online, "online")}${bar("Sell-through", row.sellThrough, "sell")}${typeMenu(row.types)}</article>`
+      )).join("");
+      missingEl.innerHTML = taskList(`Photos, no description (${(data.missing || []).length})`, data.missing || [], "Every photographed product has a description.");
+      thinEl.innerHTML = taskList(`Thin descriptions (${(data.thin || []).length})`, data.thin || [], "Nothing here needs a richer description.");
+      statusEl.hidden = true;
+    }
+
+    async function load() {
+      const season = seasonEl.value === "90D" ? "90D" : "30D";
+      const current = ++request;
+      statusEl.hidden = false;
+      statusEl.classList.remove("bad");
+      statusEl.textContent = `Loading ${season}.`;
+      seasonEl.disabled = true;
+      try {
+        const response = await fetch(`/api/home?season=${season}`);
+        const body = await response.json();
+        if (current !== request) return;
+        if (!response.ok) throw new Error(body.error || "The desk could not be loaded.");
+        if (body.season === "30D" || body.season === "90D") seasonEl.value = body.season;
+        paint(body);
+      } catch (error) {
+        if (current !== request) return;
+        statusEl.textContent = error.message;
+        statusEl.classList.add("bad");
+      } finally {
+        if (current === request) seasonEl.disabled = false;
+      }
+    }
+
+    seasonEl.addEventListener("change", load);
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompt lab</title>
+  <style>
+    :root {
+      --bg: #efece6;
+      --ink: #1c1915;
+      --muted: #6d665c;
+      --line: #d7d0c4;
+      --paper: #f7f4ee;
+      --danger: #8c3b2a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    button, select, textarea, input, label { font-family: ui-sans-serif, system-ui, sans-serif; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-end;
+      padding: 28px 32px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 { font-size: 34px; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 6px; }
+    .lede { margin: 0; max-width: 40rem; color: var(--muted); font-size: 17px; line-height: 1.4; }
+    main { padding: 22px 32px 48px; }
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    select, textarea, #product-q {
+      width: 100%;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    .suggest { position: relative; z-index: 2; margin-bottom: 10px; }
+    .suggest:focus-within { z-index: 5; }
+    .hits {
+      position: absolute;
+      z-index: 6;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--line);
+      background: #fff;
+      max-height: 240px;
+      overflow: auto;
+      box-shadow: 0 8px 24px rgba(28, 25, 21, 0.12);
+    }
+    .hits[hidden] { display: none; }
+    .hits button {
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      color: var(--ink);
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 8px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .frames, .prompts { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+    .frame, .prompt {
+      flex: 0 0 auto;
+      width: 160px;
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 8px;
+    }
+    .prompt { width: 280px; }
+    .frame img, .cell img {
+      width: 100%;
+      height: 200px;
+      object-fit: contain;
+      background: #fff;
+      cursor: zoom-in;
+      display: block;
+    }
+    .frame p, .cell p, .prompt p {
+      margin: 8px 0 0;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .prompt strong, .cell strong {
+      display: block;
+      color: var(--ink);
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .prompt label, .frame label {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .actions {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin: 8px 0 18px;
+    }
+    button.run {
+      background: var(--ink);
+      color: var(--paper);
+      border: 0;
+      padding: 12px 18px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.run:disabled { opacity: 0.45; cursor: default; }
+    button.default {
+      margin-top: 8px;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.default.on { background: var(--ink); color: var(--paper); }
+    #status { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; color: var(--muted); }
+    #status.bad { color: var(--danger); }
+    .board { overflow-x: auto; }
+    .row {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 180px;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .cell {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 8px;
+    }
+    .cell.head { background: transparent; border-color: transparent; padding-top: 0; }
+    #zoom {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 25, 21, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 24px;
+    }
+    #zoom.open { display: flex; }
+    #zoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    @media (max-width: 860px) {
+      header, main { padding-left: 16px; padding-right: 16px; }
+      header { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Prompt lab</h1>
+      <p class="lede">Pick a series and run it through a few prompts. The results stay on this page.</p>
+    </div>
+  </header>
+  <main>
+    <section class="panel">
+      <h2>Series</h2>
+      <div class="suggest">
+        <input id="product-q" type="search" placeholder="Search Shopify products" autocomplete="off">
+        <ul id="product-hits" class="hits" hidden></ul>
+      </div>
+      <select id="series"></select>
+      <div class="frames" id="frames"></div>
+    </section>
+    <section class="panel">
+      <h2>Prompts</h2>
+      <div class="prompts" id="prompts"></div>
+      <div class="prompt" style="width:auto; margin-top:12px;">
+        <label><input type="checkbox" id="custom-on"> Your own</label>
+        <textarea id="custom" placeholder="Write a prompt to try on this series."></textarea>
+        <button type="button" class="default" id="custom-default">Use for edits</button>
+      </div>
+    </section>
+    <div class="actions">
+      <button type="button" class="run" id="run">Run checked photos</button>
+      <p id="status"></p>
+    </div>
+    <div class="board" id="board"></div>
+  </main>
+  <div id="zoom"><img alt=""></div>
+  <script>
+    const productQuery = document.querySelector("#product-q");
+    const productHits = document.querySelector("#product-hits");
+    const seriesBox = document.querySelector("#series");
+    const frames = document.querySelector("#frames");
+    const promptRow = document.querySelector("#prompts");
+    const customOn = document.querySelector("#custom-on");
+    const customText = document.querySelector("#custom");
+    const runButton = document.querySelector("#run");
+    const statusLine = document.querySelector("#status");
+    const board = document.querySelector("#board");
+    const zoom = document.querySelector("#zoom");
+    const zoomImg = zoom.querySelector("img");
+    let state = { series: [], prompts: [], runs: [], editPrompt: "" };
+    let busy = false;
+    let searchWait = 0;
+    let searchTicket = 0;
+
+    function setStatus(text, bad) {
+      statusLine.textContent = text || "";
+      statusLine.classList.toggle("bad", !!bad);
+    }
+
+    function currentSeries() {
+      return state.series.find((item) => item.id === seriesBox.value) || null;
+    }
+
+    function seriesLabel(item) {
+      const name = [item.vendor, item.title].filter(Boolean).join(" · ");
+      if (item.source === "shopify") return `${name} · Shopify · ${item.shots.length} photos`;
+      const stars = item.shots.filter((shot) => shot.rating === 5).length;
+      const count = stars && stars !== item.shots.length
+        ? `${item.shots.length} photos, ${stars} five-star`
+        : `${item.shots.length} photos`;
+      return `${name} · ${item.sku} · ${count}`;
+    }
+
+    function shopifyShotId(productId, index) {
+      return `s${String(productId).split("/").pop()}-${index}`;
+    }
+
+    function checkedShots() {
+      return [...frames.querySelectorAll("input:checked")].map((input) => input.value);
+    }
+
+    function jobs() {
+      const list = [...promptRow.querySelectorAll("input:checked")].map((input) => {
+        const card = input.closest(".prompt");
+        return {
+          promptKey: input.value,
+          name: card.dataset.name,
+          prompt: card.dataset.prompt,
+        };
+      });
+      if (customOn.checked && customText.value.trim()) {
+        list.push({ promptKey: "custom", name: "Your own", prompt: customText.value.trim() });
+      }
+      return list;
+    }
+
+    function paintSeries() {
+      const previous = seriesBox.value;
+      seriesBox.innerHTML = state.series.map((item) => `<option value="${item.id}">${escapeText(seriesLabel(item))}</option>`).join("");
+      if (state.series.some((item) => item.id === previous)) seriesBox.value = previous;
+      if (!state.series.length) {
+        seriesBox.innerHTML = `<option value="">No series in this folder yet</option>`;
+      }
+    }
+
+    function paintFrames() {
+      const series = currentSeries();
+      frames.innerHTML = "";
+      if (!series) return;
+      const stars = series.shots.filter((shot) => shot.rating === 5);
+      const chosen = series.source === "shopify"
+        ? new Set(series.shots[0] ? [series.shots[0].id] : [])
+        : new Set((stars.length ? stars : series.shots).map((shot) => shot.id));
+      for (const shot of series.shots) {
+        const card = document.createElement("article");
+        card.className = "frame";
+        const starsText = shot.shopify ? "Shopify" : (shot.rating ? `${shot.rating} star` : "unrated");
+        card.innerHTML = `
+          <img src="${shot.url}" alt="">
+          <label><input type="checkbox" value="${shot.id}" ${chosen.has(shot.id) ? "checked" : ""}> ${escapeText(shot.name)}</label>
+          <p>${starsText}</p>`;
+        frames.appendChild(card);
+      }
+      frames.querySelectorAll("input").forEach((input) => input.addEventListener("change", paintBoard));
+    }
+
+    function isEditDefault(prompt) {
+      const saved = (state.editPrompt || "").trim();
+      return Boolean(saved) && saved === String(prompt || "").trim();
+    }
+
+    function paintDefaultButtons() {
+      promptRow.querySelectorAll("button.default").forEach((button) => {
+        const item = state.prompts.find((prompt) => prompt.id === button.dataset.id);
+        const on = Boolean(item) && isEditDefault(item.prompt);
+        button.classList.toggle("on", on);
+        button.textContent = on ? "Edit default" : "Use for edits";
+      });
+      const customButton = document.querySelector("#custom-default");
+      const customOnDefault = isEditDefault(customText.value);
+      customButton.classList.toggle("on", customOnDefault);
+      customButton.textContent = customOnDefault ? "Edit default" : "Use for edits";
+    }
+
+    async function useForEdits(prompt) {
+      const text = String(prompt || "").trim();
+      if (!text) {
+        setStatus("Write a prompt first.", true);
+        return;
+      }
+      setStatus("Saving this prompt for the edits page.");
+      const response = await fetch("/api/edits/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: text }),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        setStatus(body.error || "Could not save that prompt.", true);
+        return;
+      }
+      state.editPrompt = body.prompt || text;
+      const current = (state.prompts || []).find((item) => item.id === "current");
+      if (current) current.prompt = state.editPrompt;
+      paintPrompts();
+      setStatus("Saved. The edits page uses this prompt.");
+    }
+
+    function paintPrompts() {
+      const checked = new Set([...promptRow.querySelectorAll("input:checked")].map((input) => input.value));
+      const firstPaint = promptRow.querySelector("input") == null;
+      promptRow.innerHTML = state.prompts.map((item) => {
+        const selected = firstPaint ? item.id === "background-only" || item.id === "current" : checked.has(item.id);
+        const on = isEditDefault(item.prompt);
+        return `
+        <article class="prompt" data-name="${escapeAttr(item.name)}" data-prompt="${escapeAttr(item.prompt)}">
+          <label><input type="checkbox" value="${escapeAttr(item.id)}" ${selected ? "checked" : ""}> ${escapeText(item.name)}</label>
+          <p>${escapeText(item.note)}</p>
+          <p>${escapeText(item.prompt)}</p>
+          <button type="button" class="default ${on ? "on" : ""}" data-id="${escapeAttr(item.id)}">${on ? "Edit default" : "Use for edits"}</button>
+        </article>`;
+      }).join("");
+      promptRow.querySelectorAll("input").forEach((input) => input.addEventListener("change", paintBoard));
+      promptRow.querySelectorAll("button.default").forEach((button) => {
+        button.addEventListener("click", () => {
+          const item = state.prompts.find((prompt) => prompt.id === button.dataset.id);
+          if (item) useForEdits(item.prompt);
+        });
+      });
+      paintDefaultButtons();
+    }
+
+    function columnsFor(series) {
+      const shotIds = new Set(series.shots.map((shot) => shot.id));
+      const cols = [{ key: "original", name: "Original" }];
+      if (series.shots.some((shot) => shot.editUrl)) cols.push({ key: "saved", name: "Edits page" });
+      const seen = new Set();
+      for (const prompt of state.prompts) {
+        if (state.runs.some((run) => run.promptKey === prompt.id && shotIds.has(run.shotId)) || jobs().some((job) => job.promptKey === prompt.id)) {
+          cols.push({ key: prompt.id, name: prompt.name });
+          seen.add(prompt.id);
+        }
+      }
+      for (const run of state.runs) {
+        if (!shotIds.has(run.shotId) || seen.has(run.promptKey) || run.promptKey === "saved") continue;
+        cols.push({ key: run.promptKey, name: run.name || "Your own" });
+        seen.add(run.promptKey);
+      }
+      return cols;
+    }
+
+    function cellImage(shot, column) {
+      if (column.key === "original") return shot.url;
+      if (column.key === "saved") return shot.editUrl;
+      const run = [...state.runs].reverse().find((item) => item.shotId === shot.id && item.promptKey === column.key);
+      return run ? `${run.url}?v=${encodeURIComponent(run.created)}` : "";
+    }
+
+    function paintBoard() {
+      const series = currentSeries();
+      board.innerHTML = "";
+      if (!series) return;
+      const cols = columnsFor(series);
+      const head = document.createElement("div");
+      head.className = "row";
+      head.innerHTML = cols.map((column) => `<div class="cell head"><strong>${escapeText(column.name)}</strong></div>`).join("");
+      board.appendChild(head);
+      const selected = new Set(checkedShots());
+      for (const shot of series.shots.filter((item) => selected.has(item.id))) {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = cols.map((column) => {
+          const src = cellImage(shot, column);
+          const body = src ? `<img src="${src}" alt="">` : "";
+          return `<div class="cell">${body}<p>${escapeText(shot.name)}</p></div>`;
+        }).join("");
+        board.appendChild(row);
+      }
+      const count = jobs().length * checkedShots().length;
+      if (!busy) setStatus(count ? `${jobs().length} prompts × ${checkedShots().length} photos` : "Check a photo and a prompt.");
+    }
+
+    function escapeText(value) {
+      return String(value || "").replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[char]));
+    }
+
+    function escapeAttr(value) {
+      return escapeText(value).replace(/"/g, "&quot;");
+    }
+
+    async function load() {
+      setStatus("Reading the folder.");
+      const response = await fetch("/api/prompt-lab");
+      const body = await response.json();
+      if (!response.ok) {
+        setStatus(body.error || "Could not read the folder.", true);
+        return;
+      }
+      state = body;
+      state.editPrompt = "";
+      const settings = await fetch("/api/edits/settings");
+      const saved = await settings.json();
+      if (settings.ok) state.editPrompt = saved.prompt || "";
+      paintSeries();
+      paintPrompts();
+      paintFrames();
+      paintBoard();
+    }
+
+    function showProductHits(rows) {
+      productHits.hidden = false;
+      productHits.innerHTML = rows.length
+        ? rows.map((row, index) => `<li><button type="button" data-index="${index}">${escapeText([row.vendor, row.title].filter(Boolean).join(" · "))}</button></li>`).join("")
+        : `<li><button type="button">No matching product</button></li>`;
+      productHits.querySelectorAll("button").forEach((button) => {
+        const row = rows[Number(button.dataset.index)];
+        if (!row) return;
+        button.addEventListener("click", () => chooseShopifyProduct(row));
+      });
+    }
+
+    async function searchProducts() {
+      const query = productQuery.value.trim();
+      const ticket = ++searchTicket;
+      if (query.length < 2) {
+        productHits.hidden = true;
+        return;
+      }
+      const response = await fetch("/api/tether/products?q=" + encodeURIComponent(query));
+      const body = await response.json();
+      if (ticket !== searchTicket) return;
+      if (!response.ok) {
+        showProductHits([]);
+        productHits.innerHTML = `<li><button type="button">${escapeText(body.error || "Search failed")}</button></li>`;
+        return;
+      }
+      const seen = new Set();
+      const rows = [];
+      for (const row of body.products || []) {
+        if (seen.has(row.productId)) continue;
+        seen.add(row.productId);
+        rows.push(row);
+      }
+      showProductHits(rows);
+    }
+
+    async function chooseShopifyProduct(row) {
+      productHits.hidden = true;
+      productQuery.value = [row.vendor, row.title].filter(Boolean).join(" · ");
+      setStatus("Opening the product.");
+      const response = await fetch("/api/pair/product?id=" + encodeURIComponent(row.productId));
+      const body = await response.json();
+      if (!response.ok) {
+        setStatus(body.error || "That product could not be opened.", true);
+        return;
+      }
+      const chosen = body.product;
+      const series = {
+        id: `shopify-${chosen.productId}`,
+        productId: chosen.productId,
+        vendor: chosen.vendor || "",
+        title: chosen.title || "Untitled",
+        sku: "",
+        source: "shopify",
+        shots: (chosen.images || []).map((image) => ({
+          id: shopifyShotId(chosen.productId, image.index),
+          name: image.alt || `${chosen.title} ${image.index + 1}`,
+          url: image.url,
+          rating: null,
+          productId: chosen.productId,
+          index: image.index,
+          shopify: true,
+        })),
+      };
+      state.series = [series, ...state.series.filter((item) => item.id !== series.id && item.source !== "shopify")];
+      paintSeries();
+      seriesBox.value = series.id;
+      paintFrames();
+      paintBoard();
+    }
+
+    productQuery.addEventListener("input", () => {
+      clearTimeout(searchWait);
+      searchWait = setTimeout(() => {
+        searchProducts().catch((err) => setStatus(err.message || "Search failed.", true));
+      }, 220);
+    });
+    seriesBox.addEventListener("change", () => {
+      paintFrames();
+      paintBoard();
+    });
+    customOn.addEventListener("change", paintBoard);
+    customText.addEventListener("input", () => {
+      paintDefaultButtons();
+      paintBoard();
+    });
+    document.querySelector("#custom-default").addEventListener("click", () => useForEdits(customText.value));
+
+    runButton.addEventListener("click", async () => {
+      const shots = checkedShots();
+      const list = jobs();
+      if (!shots.length || !list.length) {
+        setStatus("Check a photo and a prompt.", true);
+        return;
+      }
+      busy = true;
+      runButton.disabled = true;
+      paintBoard();
+      for (const shotId of shots) {
+        const shot = (currentSeries()?.shots || []).find((item) => item.id === shotId);
+        for (const job of list) {
+          setStatus(`${shot ? shot.name : "Photo"} · ${job.name}`);
+          try {
+            const payload = shot && shot.shopify
+              ? { productId: shot.productId, imageIndex: shot.index, prompt: job.prompt, promptKey: job.promptKey, name: job.name }
+              : { shotId, prompt: job.prompt, promptKey: job.promptKey, name: job.name };
+            const response = await fetch("/api/prompt-lab/run", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            const body = await response.json();
+            if (!response.ok) throw new Error(body.error || "The edit failed.");
+            state.runs = state.runs.filter((run) => !(run.shotId === body.run.shotId && run.promptKey === body.run.promptKey));
+            state.runs.push(body.run);
+            paintBoard();
+          } catch (err) {
+            setStatus(err.message || "The edit failed.", true);
+            busy = false;
+            runButton.disabled = false;
+            return;
+          }
+        }
+      }
+      busy = false;
+      runButton.disabled = false;
+      setStatus("Done. Compare the row across.");
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".suggest")) productHits.hidden = true;
+      const image = event.target.closest("img");
+      if (!image || image === zoomImg) return;
+      zoomImg.src = image.src;
+      zoom.classList.add("open");
+    });
+    zoom.addEventListener("click", () => zoom.classList.remove("open"));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") zoom.classList.remove("open");
+    });
+
+    load();
+  </script>
+</body>
+</html>

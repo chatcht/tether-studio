@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edits</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --ink: #e8eaed;
+      --muted: #9aa0ab;
+      --line: #2c313a;
+      --paper: #171a20;
+      --well: #0a0c10;
+      --hover: #22262e;
+      --accent: #8eb4ff;
+      --flat: #8fd0b0;
+      --bad: #e7a498;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    button, input, textarea, select { font-family: inherit; }
+    .chrome {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-height: 48px;
+      padding: 0 16px;
+      background: #14161b;
+      border-bottom: 1px solid var(--line);
+    }
+    .mark {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-end;
+      padding: 18px 24px 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+    h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; margin: 0 0 4px; }
+    .lede { margin: 0; max-width: 42rem; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .nav { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; font-size: 13px; }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+    .nav a:hover { color: var(--ink); background: var(--hover); }
+    .nav a[aria-current="page"] { color: var(--ink); background: var(--hover); box-shadow: inset 0 -2px 0 var(--accent); }
+    #folder-link[hidden] { display: none; }
+    .status {
+      text-align: right;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+    .status strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    #progress { margin-top: 4px; }
+    .find { margin: 16px 20px 0; }
+    .find input {
+      width: 100%;
+      background: var(--well);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    .prompt {
+      margin: 16px 20px 0;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .prompt summary {
+      cursor: pointer;
+      padding: 14px 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .prompt-module { padding: 0 16px 16px; }
+    .prompt label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .prompt textarea {
+      width: 100%;
+      min-height: 140px;
+      background: var(--well);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      font: 14px/1.45 ui-sans-serif, system-ui, sans-serif;
+      resize: vertical;
+    }
+    .prompt-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .prompt button.save,
+    #fix-prompt button[type="submit"],
+    #fix-custom button[type="submit"] {
+      margin: 0;
+      background: #dfe3ea;
+      color: #12141a;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .prompt-note { color: var(--muted); font-size: 13px; }
+    .settings {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 8px 16px;
+      margin: 18px 0 0;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .settings dt { color: var(--muted); }
+    .settings dd { margin: 0; }
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+      padding: 16px 20px 64px;
+    }
+    article {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    article.openable { cursor: pointer; }
+    .frame {
+      background: var(--well);
+      border-radius: 6px;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    img { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; }
+    .frame img, #viewer-image, img#viewer-original { cursor: zoom-in; }
+    .name { margin-top: 10px; font-size: 13px; line-height: 1.4; word-break: break-word; }
+    .meta-line { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    button.name {
+      display: block;
+      width: 100%;
+      margin: 10px 0 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.4;
+      word-break: break-word;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: var(--line);
+      text-underline-offset: 3px;
+    }
+    button.name:hover { text-decoration-color: var(--ink); }
+    .state { margin-top: 4px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .state.done { color: var(--flat); }
+    .state.failed { color: var(--bad); text-transform: none; letter-spacing: 0; font-size: 13px; }
+    .shopify-note {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--flat);
+    }
+    .shopify-note.bad { color: var(--bad); }
+    a.admin-link {
+      display: inline-block;
+      margin-top: 6px;
+      color: var(--accent);
+      font-size: 13px;
+      text-decoration: none;
+    }
+    a.admin-link:hover { text-decoration: underline; }
+    #viewer-admin { margin: 0; align-self: center; }
+    .card-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    select.fix {
+      margin: 0;
+      background: var(--well);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+    select.fix:disabled { opacity: 0.55; }
+    #fix-custom, #fix-prompt {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: grid;
+      place-items: center;
+      background: rgba(0, 0, 0, 0.62);
+      padding: 24px;
+    }
+    #fix-custom[hidden], #fix-prompt[hidden] { display: none; }
+    #fix-custom form, #fix-prompt form {
+      width: min(640px, 100%);
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+    }
+    #fix-custom h2, #fix-prompt h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
+    #fix-custom p, #fix-prompt p { margin: 0; color: var(--muted); }
+    #fix-custom textarea, #fix-prompt textarea {
+      width: 100%;
+      min-height: 180px;
+      box-sizing: border-box;
+      font: inherit;
+      padding: 10px;
+      background: var(--well);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    #fix-prompt-cancel, #fix-custom-cancel, #rename-cancel {
+      margin: 0;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #fix-custom .prompt-actions, #fix-prompt .prompt-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    #rename {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: grid;
+      place-items: center;
+      background: rgba(0, 0, 0, 0.62);
+      padding: 24px;
+    }
+    #rename[hidden] { display: none; }
+    #rename form {
+      width: min(520px, 100%);
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+    }
+    #rename h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
+    #rename p { margin: 0; color: var(--muted); }
+    #rename input {
+      width: 100%;
+      box-sizing: border-box;
+      font: inherit;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--well);
+      color: var(--ink);
+    }
+    #rename ul.hits {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--well);
+      max-height: 280px;
+      overflow: auto;
+    }
+    #rename ul.hits button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--ink);
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #rename ul.hits button strong { font-weight: 700; }
+    #rename ul.hits button:hover { background: var(--hover); }
+    #rename .prompt-actions { display: flex; gap: 8px; align-items: center; }
+    button.crop, #viewer-crop, #viewer-product, #viewer-fix-open, #viewer-seamless, #viewer-use-original, button.fix-open, button.original {
+      margin: 0;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.fix-open:disabled, button.original:disabled, #viewer-fix-open:disabled, #viewer-seamless:disabled, #viewer-use-original:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    button.upload, #viewer-upload {
+      margin: 0;
+      background: #dfe3ea;
+      color: #12141a;
+      border: 0;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.upload:disabled, #viewer-upload:disabled { opacity: 0.55; cursor: default; }
+    button.delete, #viewer-delete {
+      margin: 0;
+      background: transparent;
+      color: var(--bad);
+      border: 1px solid #5c3330;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .empty { color: var(--muted); font-size: 18px; grid-column: 1 / -1; }
+    #viewer[hidden] { display: none; }
+    #viewer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .viewer {
+      width: min(1400px, 100%);
+      max-height: calc(100vh - 48px);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .viewer-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .viewer-bar strong {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+    .viewer-bar span { color: var(--muted); font-size: 13px; }
+    .viewer-bar button { margin: 0; }
+    .viewer-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    #viewer-admin { color: var(--accent); }
+    .hero {
+      background: var(--well);
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hero img { max-height: calc(100vh - 220px); }
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      min-height: 240px;
+    }
+    .compare figure {
+      margin: 0;
+      min-width: 0;
+      background: var(--well);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .compare img {
+      width: 100%;
+      max-height: calc(100vh - 280px);
+      object-fit: contain;
+      background: var(--well);
+    }
+    .compare figcaption {
+      padding: 8px 10px 10px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .compare .missing {
+      min-height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: var(--muted);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 14px;
+    }
+    .compare .missing[hidden], .compare img[hidden] { display: none; }
+    .thumbs { display: flex; gap: 8px; overflow-x: auto; }
+    .thumbs button {
+      margin: 0;
+      padding: 0;
+      width: 72px;
+      height: 72px;
+      flex: 0 0 auto;
+      background: var(--well);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .thumbs button.on { box-shadow: inset 0 0 0 2px var(--accent); }
+    .thumbs img { width: 100%; height: 72px; object-fit: cover; max-height: none; cursor: pointer; }
+    #zoom[hidden] { display: none; }
+    #zoom {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(12, 10, 8, 0.94);
+    }
+    #zoom-stage {
+      position: absolute;
+      inset: 0;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #zoom.zoomed #zoom-stage { align-items: flex-start; justify-content: flex-start; }
+    #zoom img {
+      width: auto;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 32px);
+      cursor: zoom-in;
+    }
+    #zoom.zoomed img { flex: 0 0 auto; max-width: none; max-height: none; cursor: zoom-out; }
+    #crop[hidden] { display: none; }
+    #crop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(20, 18, 16, 0.94);
+      display: flex;
+      flex-direction: column;
+    }
+    .crop-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 14px 18px;
+      background: #14161b;
+      color: var(--ink);
+      border-bottom: 1px solid var(--line);
+    }
+    .crop-bar span {
+      flex: 1 1 100%;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .crop-bar button {
+      margin: 0;
+      background: #dfe3ea;
+      color: #12141a;
+      border: 0;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    #crop-ratio.on { outline: 2px solid #fff; outline-offset: 2px; }
+    #crop-size-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    #crop-size { width: 160px; margin: 0; accent-color: #fff; }
+    #crop-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    #crop-image {
+      max-width: calc(100% - 48px);
+      max-height: calc(100% - 24px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      cursor: default;
+    }
+    #crop-box {
+      position: absolute;
+      z-index: 2;
+      border: 1px solid #fff;
+      background: rgba(255, 255, 255, 0.01);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+      cursor: move;
+      touch-action: none;
+    }
+    #crop-box span {
+      position: absolute;
+      z-index: 3;
+      width: 22px;
+      height: 22px;
+      background: #fff;
+      border: 1px solid #111;
+      touch-action: none;
+    }
+    #crop-box span[data-handle="nw"] { left: -11px; top: -11px; cursor: nwse-resize; }
+    #crop-box span[data-handle="ne"] { right: -11px; top: -11px; cursor: nesw-resize; }
+    #crop-box span[data-handle="sw"] { left: -11px; bottom: -11px; cursor: nesw-resize; }
+    #crop-box span[data-handle="se"] { right: -11px; bottom: -11px; cursor: nwse-resize; }
+    #crop-box span[data-handle="n"],
+    #crop-box span[data-handle="s"],
+    #crop-box span[data-handle="e"],
+    #crop-box span[data-handle="w"] { display: none; }
+    #zoom-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 2;
+      margin: 0;
+      background: #dfe3ea;
+      color: #12141a;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    @media (max-width: 860px) {
+      .chrome { flex-wrap: wrap; padding: 8px 12px; }
+      header { flex-direction: column; align-items: flex-start; padding: 16px; }
+      .status { text-align: left; }
+      .find, .prompt { margin: 12px 12px 0; }
+      main { padding: 12px; }
+      .compare { grid-template-columns: 1fr; }
+      .viewer-actions { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <template id="chrome-extra">
+    <a href="/tether?folder=1" id="folder-link" hidden>Folder</a>
+  </template>
+  <header>
+    <div>
+      <h1>Edits</h1>
+      <p class="lede">GPT Image 2. Pure white background, #FFFFFF. ASOS lighting, slight natural shadows. Each file keeps the name it had on the tether.</p>
+    </div>
+    <div class="status">
+      Edits
+      <strong id="count">0</strong>
+      <div id="progress"></div>
+    </div>
+  </header>
+  <form class="find" id="find-form">
+    <input id="find-q" type="search" placeholder="Search brand, product, type, SKU, or tag" autocomplete="off" aria-label="Search photos">
+  </form>
+  <details class="prompt" id="prompt-panel">
+    <summary>Prompt</summary>
+    <div class="prompt-module">
+      <label for="prompt-text">This prompt edits each photo.</label>
+      <textarea id="prompt-text"></textarea>
+      <div class="prompt-actions">
+        <button type="button" class="save" id="prompt-save">Save prompt</button>
+        <span class="prompt-note" id="prompt-note"></span>
+      </div>
+      <dl class="settings" id="prompt-settings"></dl>
+    </div>
+  </details>
+  <main id="board">
+    <p class="empty">No edits yet. Send frames from the tether sidebar.</p>
+  </main>
+  <div id="viewer" hidden>
+    <div class="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
+      <div class="viewer-bar">
+        <div>
+          <strong id="viewer-title"></strong>
+          <div><span id="viewer-meta"></span></div>
+        </div>
+        <div class="viewer-actions">
+          <button type="button" id="viewer-fix-open">Fix</button>
+          <button type="button" id="viewer-seamless">White seamless</button>
+          <button type="button" id="viewer-use-original">Use original</button>
+          <button type="button" id="viewer-product">Change product</button>
+          <select class="fix" id="viewer-fix" data-fix="">
+            <option value="">Fix</option>
+            <option value="lint">Remove lint</option>
+            <option value="derinkle">Derinkle garment</option>
+            <option value="seamless">White seamless</option>
+            <option value="custom">Custom…</option>
+            <option value="rename">Rename</option>
+          </select>
+          <button type="button" id="viewer-crop">Crop</button>
+          <a id="viewer-admin" href="" target="_blank" rel="noreferrer" hidden>Open in admin</a>
+          <button type="button" id="viewer-upload">Upload</button>
+          <button type="button" class="delete" id="viewer-delete">Delete</button>
+          <button type="button" id="viewer-close">Close</button>
+        </div>
+      </div>
+      <div class="compare">
+        <figure>
+          <img id="viewer-original" alt="">
+          <div class="missing" id="viewer-original-missing" hidden>Original file not found.</div>
+          <figcaption>Original</figcaption>
+        </figure>
+        <figure>
+          <img id="viewer-image" alt="">
+          <figcaption>Edit</figcaption>
+        </figure>
+      </div>
+      <div class="thumbs" id="viewer-thumbs"></div>
+    </div>
+  </div>
+  <div id="zoom" hidden>
+    <button type="button" id="zoom-close">Close</button>
+    <div id="zoom-stage"><img id="zoom-image" alt=""></div>
+  </div>
+  <div id="fix-prompt" hidden>
+    <form>
+      <h2>Fix</h2>
+      <p id="fix-prompt-name"></p>
+      <label for="fix-prompt-text">Prompt</label>
+      <textarea id="fix-prompt-text" maxlength="4000"></textarea>
+      <div class="prompt-actions">
+        <button type="submit" id="fix-prompt-send">Run again</button>
+        <button type="button" id="fix-prompt-cancel">Cancel</button>
+        <span class="prompt-note" id="fix-prompt-note"></span>
+      </div>
+    </form>
+  </div>
+  <div id="fix-custom" hidden>
+    <form>
+      <h2>Custom fix</h2>
+      <p id="fix-custom-name"></p>
+      <label for="fix-custom-text">What should change</label>
+      <textarea id="fix-custom-text" maxlength="3600" placeholder="Remove the hanger."></textarea>
+      <div class="prompt-actions">
+        <button type="submit" id="fix-custom-send">Fix this photo</button>
+        <button type="button" id="fix-custom-cancel">Cancel</button>
+        <span class="prompt-note" id="fix-note"></span>
+      </div>
+    </form>
+  </div>
+  <div id="rename" hidden>
+    <form>
+      <h2>Change product</h2>
+      <p id="rename-current"></p>
+      <label for="rename-query">Product</label>
+      <input id="rename-query" type="search" autocomplete="off" placeholder="Vendor, title, or SKU">
+      <ul id="rename-hits" class="hits" hidden></ul>
+      <div class="prompt-actions">
+        <button type="button" id="rename-cancel">Cancel</button>
+        <span class="prompt-note" id="rename-note"></span>
+      </div>
+    </form>
+  </div>
+  <div id="crop" hidden>
+    <div class="crop-bar">
+      <strong>Crop</strong>
+      <span>Drag inside the frame to move it. Drag a corner to resize.</span>
+      <button type="button" id="crop-ratio">2:3</button>
+      <label id="crop-size-label">Size <input id="crop-size" type="range" min="15" max="100" value="80"></label>
+      <button type="button" id="crop-apply">Apply</button>
+      <button type="button" id="crop-clear">Clear</button>
+      <button type="button" id="crop-cancel">Cancel</button>
+    </div>
+    <div id="crop-stage">
+      <img id="crop-image" alt="">
+      <div id="crop-box">
+        <span data-handle="nw"></span>
+        <span data-handle="n"></span>
+        <span data-handle="ne"></span>
+        <span data-handle="w"></span>
+        <span data-handle="e"></span>
+        <span data-handle="sw"></span>
+        <span data-handle="s"></span>
+        <span data-handle="se"></span>
+      </div>
+    </div>
+  </div>
+  <script>
+    const board = document.querySelector("#board");
+    const countEl = document.querySelector("#count");
+    const viewer = document.querySelector("#viewer");
+    const zoom = document.querySelector("#zoom");
+    const zoomStage = document.querySelector("#zoom-stage");
+    const zoomImage = document.querySelector("#zoom-image");
+    let stamp = "";
+    let edits = [];
+    let query = "";
+    let openId = "";
+    let uploadingId = "";
+    const PLACE_KEY = "tether-studio-edits-spot";
+    let editsPlace = null;
+    try { editsPlace = JSON.parse(sessionStorage.getItem(PLACE_KEY) || "null"); } catch (err) { editsPlace = null; }
+    let editsOpened = false;
+    let holdingPlace = false;
+    let placeTimer = 0;
+
+    function topCard() {
+      let best = null;
+      let bestTop = Infinity;
+      document.querySelectorAll("main article").forEach((article) => {
+        const top = article.getBoundingClientRect().top;
+        if (top < bestTop && top > -article.offsetHeight * 0.6) {
+          bestTop = top;
+          best = article;
+        }
+      });
+      return best;
+    }
+
+    function savePlace() {
+      if (!editsOpened || holdingPlace) return;
+      const card = topCard();
+      sessionStorage.setItem(PLACE_KEY, JSON.stringify({
+        editId: card ? card.dataset.id : "",
+        delta: card ? Math.round(card.getBoundingClientRect().top) : 0,
+      }));
+    }
+
+    function scrollCard(id, delta) {
+      if (!id) return false;
+      const article = document.querySelector(`main article[data-id="${CSS.escape(id)}"]`);
+      if (!article) return false;
+      const goal = Number.isFinite(delta) ? delta : 16;
+      const shift = article.getBoundingClientRect().top - goal;
+      if (Math.abs(shift) > 2) window.scrollBy(0, shift);
+      return true;
+    }
+
+    function holdPlace(id, delta) {
+      if (!id) return;
+      holdingPlace = true;
+      const started = performance.now();
+      const onKey = (event) => {
+        if (["PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End", " "].includes(event.key)) stop();
+      };
+      const stop = () => {
+        holdingPlace = false;
+        observer.disconnect();
+        window.removeEventListener("keydown", onKey);
+      };
+      const place = () => {
+        if (!holdingPlace || performance.now() - started > 5000) {
+          stop();
+          return;
+        }
+        scrollCard(id, delta);
+      };
+      const observer = new ResizeObserver(place);
+      const main = document.querySelector("main");
+      if (main) observer.observe(main);
+      place();
+      window.addEventListener("wheel", stop, { passive: true, once: true });
+      window.addEventListener("touchmove", stop, { passive: true, once: true });
+      window.addEventListener("keydown", onKey);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function stateLabel(edit) {
+      if (edit.status === "done" && edit.usedOriginal) return "Original";
+      if (edit.status === "done") return "Done";
+      if (edit.status === "editing") return "Editing";
+      if (edit.status === "queued") return "Queued";
+      if (edit.status === "failed") return edit.note || "Could not edit this frame.";
+      return edit.status || "";
+    }
+
+    function rowStamp(rows) {
+      return rows.map((edit) => [edit.id, edit.status, edit.filename, edit.note, edit.url, edit.version, edit.productId, edit.title, edit.sku, edit.productType, (edit.keywords || []).join(","), edit.search, edit.shopifyStatus, edit.shopifyNote, edit.usedOriginal ? "1" : "0"].join("|")).join("\n");
+    }
+
+    function fold(value) {
+      return String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    }
+
+    function visibleEdits() {
+      const tokens = fold(query).split(/\s+/).filter(Boolean);
+      if (!tokens.length) return edits;
+      return edits.filter((edit) => {
+        const text = fold(edit.search || [edit.filename, edit.vendor, edit.title, edit.sku, edit.productType, ...(edit.keywords || [])].join(" "));
+        return tokens.every((token) => text.includes(token));
+      });
+    }
+
+    function adminUrl(edit) {
+      if (edit.shopifyStatus !== "uploaded") return "";
+      const numeric = String(edit.productId || "").split("/").pop();
+      if (!/^\d+$/.test(numeric)) return "";
+      const store = window.__tetherAdminStore || "";
+      if (!store) return "";
+      return `https://admin.shopify.com/store/${store}/products/${numeric}`;
+    }
+
+    function shopifyLabel(edit) {
+      if (uploadingId === edit.id) return { text: "Uploading", bad: false };
+      if (edit.shopifyNote) return { text: edit.shopifyNote, bad: true };
+      if (edit.shopifyStatus === "uploaded") return { text: "On Shopify", bad: false };
+      return null;
+    }
+
+    function productKey(edit) {
+      return edit.productId || `file:${edit.id}`;
+    }
+
+    function productShots(edit) {
+      const key = productKey(edit);
+      return edits
+        .filter((item) => item.url && productKey(item) === key)
+        .sort((a, b) => (a.created || "").localeCompare(b.created || ""));
+    }
+
+    function closeViewer() {
+      openId = "";
+      viewer.hidden = true;
+    }
+
+    function closeZoom() {
+      zoom.hidden = true;
+      zoom.classList.remove("zoomed");
+      zoomImage.style.width = "";
+      zoomImage.style.height = "";
+      zoomImage.style.maxWidth = "";
+      zoomImage.style.maxHeight = "";
+      zoomStage.scrollTo(0, 0);
+    }
+
+    function openZoom(src, alt) {
+      if (!src) return;
+      closeZoom();
+      zoomImage.alt = alt || "";
+      if (zoomImage.getAttribute("src") !== src) zoomImage.src = src;
+      zoom.hidden = false;
+    }
+
+    function toggleZoomPoint(event) {
+      event.stopPropagation();
+      if (zoom.classList.contains("zoomed")) {
+        zoom.classList.remove("zoomed");
+        zoomImage.style.width = "";
+        zoomImage.style.height = "";
+        zoomImage.style.maxWidth = "";
+        zoomImage.style.maxHeight = "";
+        zoomStage.scrollTo(0, 0);
+        return;
+      }
+      const rect = zoomImage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const rx = (event.clientX - rect.left) / rect.width;
+      const ry = (event.clientY - rect.top) / rect.height;
+      const natural = zoomImage.naturalWidth || rect.width * 2;
+      const target = Math.max(rect.width * 2, Math.min(natural, rect.width * 3));
+      zoomImage.style.width = `${Math.round(target)}px`;
+      zoomImage.style.height = "auto";
+      zoomImage.style.maxWidth = "none";
+      zoomImage.style.maxHeight = "none";
+      zoom.classList.add("zoomed");
+      requestAnimationFrame(() => {
+        zoomStage.scrollLeft = Math.max(0, zoomImage.offsetWidth * rx - zoomStage.clientWidth / 2);
+        zoomStage.scrollTop = Math.max(0, zoomImage.offsetHeight * ry - zoomStage.clientHeight / 2);
+      });
+    }
+
+    function paintViewer() {
+      const current = edits.find((edit) => edit.id === openId && edit.url);
+      if (!current) {
+        closeViewer();
+        return;
+      }
+      const shots = productShots(current);
+      const product = document.querySelector("#viewer-product");
+      product.disabled = current.status === "editing";
+      product.dataset.rename = current.id;
+      const fixOpen = document.querySelector("#viewer-fix-open");
+      fixOpen.disabled = current.status === "editing";
+      fixOpen.dataset.fixOpen = current.id;
+      const seamless = document.querySelector("#viewer-seamless");
+      seamless.disabled = current.status === "editing";
+      seamless.dataset.seamless = current.id;
+      const useOriginalButton = document.querySelector("#viewer-use-original");
+      useOriginalButton.disabled = current.status === "editing";
+      useOriginalButton.dataset.original = current.id;
+      const fix = document.querySelector("#viewer-fix");
+      fix.dataset.fix = current.id;
+      fix.disabled = current.status === "editing";
+      fix.value = "";
+      const upload = document.querySelector("#viewer-upload");
+      upload.disabled = uploadingId === current.id;
+      upload.textContent = uploadingId === current.id ? "Uploading" : "Upload";
+      const admin = document.querySelector("#viewer-admin");
+      const adminHref = adminUrl(current);
+      admin.hidden = !adminHref;
+      if (adminHref) admin.href = adminHref;
+      document.querySelector("#viewer-title").textContent = current.title || current.filename;
+      document.querySelector("#viewer-meta").textContent = [current.vendor, current.productType, current.sku, ...(current.keywords || []), current.filename].filter(Boolean).join(" · ");
+      const image = document.querySelector("#viewer-image");
+      const src = `${current.url}?v=${encodeURIComponent(current.version || current.created || current.status)}`;
+      if (image.getAttribute("src") !== src) image.src = src;
+      image.alt = current.title || current.filename;
+      const original = document.querySelector("img#viewer-original");
+      const missing = document.querySelector("#viewer-original-missing");
+      const originalSrc = `${current.originalUrl}?v=${encodeURIComponent(current.version || current.created || current.id)}`;
+      original.hidden = false;
+      missing.hidden = true;
+      original.alt = `Original ${current.filename || ""}`;
+      original.onerror = () => {
+        original.hidden = true;
+        missing.hidden = false;
+      };
+      if (original.getAttribute("src") !== originalSrc) original.src = originalSrc;
+      else if (original.complete && !original.naturalWidth) {
+        original.hidden = true;
+        missing.hidden = false;
+      }
+      document.querySelector("#viewer-thumbs").innerHTML = shots.map((shot) => `
+        <button type="button" data-open="${shot.id}" class="${shot.id === current.id ? "on" : ""}" aria-label="${escapeHtml(shot.filename)}">
+          <img src="${shot.url}?v=${encodeURIComponent(shot.version || shot.created || shot.status)}" alt="">
+        </button>
+      `).join("");
+      document.querySelectorAll("#viewer-thumbs button").forEach((button) => {
+        button.addEventListener("click", () => {
+          openId = button.dataset.open;
+          paintViewer();
+        });
+      });
+      viewer.hidden = false;
+    }
+
+    function render() {
+      const kept = editsOpened ? topCard() : null;
+      const keptId = kept ? kept.dataset.id : "";
+      const keptDelta = kept ? kept.getBoundingClientRect().top : 0;
+      const shown = visibleEdits();
+      const editing = edits.filter((edit) => edit.status === "editing").length;
+      const queued = edits.filter((edit) => edit.status === "queued").length;
+      const progress = document.querySelector("#progress");
+      countEl.textContent = String(shown.length);
+      const parts = [];
+      if (query.trim() && shown.length !== edits.length) parts.push(`of ${edits.length}`);
+      if (editing && queued) parts.push(`Editing ${editing} · ${queued} waiting`);
+      else if (editing) parts.push(editing === 1 ? "Editing 1 frame" : `Editing ${editing} frames`);
+      else if (queued) parts.push(queued === 1 ? "1 frame waiting" : `${queued} frames waiting`);
+      progress.textContent = parts.join(" · ");
+      if (!shown.length) {
+        board.innerHTML = edits.length
+          ? `<p class="empty">No photos match.</p>`
+          : `<p class="empty">No edits yet. Send frames from the tether sidebar.</p>`;
+        paintViewer();
+        return;
+      }
+      board.innerHTML = shown.map((edit) => {
+        const picture = edit.url
+          ? `<img src="${edit.url}?v=${encodeURIComponent(edit.version || edit.created || edit.status)}" alt="">`
+          : `<div class="state">${escapeHtml(stateLabel(edit))}</div>`;
+        const detail = [edit.productType, ...(edit.keywords || [])].filter(Boolean);
+        const detailLine = detail.length ? `<div class="meta-line">${escapeHtml(detail.join(" · "))}</div>` : "";
+        const shopify = shopifyLabel(edit);
+        const shopifyLine = shopify
+          ? `<div class="shopify-note${shopify.bad ? " bad" : ""}">${escapeHtml(shopify.text)}</div>`
+          : "";
+        const adminHref = adminUrl(edit);
+        const adminLink = adminHref
+          ? `<a class="admin-link" href="${escapeHtml(adminHref)}" target="_blank" rel="noreferrer">Open in admin</a>`
+          : "";
+        const busy = edit.status === "editing";
+        const rerun = `<button type="button" class="fix-open" data-fix-open="${edit.id}" ${busy ? "disabled" : ""}>Fix</button><button type="button" class="original" data-original="${edit.id}" ${busy ? "disabled" : ""}>Use original</button>`;
+        const fix = edit.url
+          ? `<select class="fix" data-fix="${edit.id}" ${busy ? "disabled" : ""}>
+              <option value="">Fix</option>
+              <option value="lint">Remove lint</option>
+              <option value="derinkle">Derinkle garment</option>
+              <option value="seamless">White seamless</option>
+              <option value="custom">Custom…</option>
+              <option value="rename">Rename</option>
+            </select>`
+          : "";
+        const upload = edit.url
+          ? `<button type="button" class="crop" data-crop="${edit.id}">Crop</button><button type="button" class="upload" data-upload="${edit.id}" ${uploadingId === edit.id ? "disabled" : ""}>${uploadingId === edit.id ? "Uploading" : "Upload"}</button>`
+          : "";
+        return `
+          <article data-id="${edit.id}" class="${edit.url ? "openable" : ""}">
+            <div class="frame">${picture}</div>
+            <button type="button" class="name" data-rename="${edit.id}" ${busy ? "disabled" : ""}>${escapeHtml(edit.filename)}</button>
+            ${detailLine}
+            <div class="state ${escapeHtml(edit.status)}">${escapeHtml(stateLabel(edit))}</div>
+            ${shopifyLine}
+            ${adminLink}
+            <div class="card-actions">${rerun}${fix}${upload}<button type="button" class="delete" data-delete="${edit.id}">Delete</button></div>
+          </article>`;
+      }).join("");
+      board.querySelectorAll("button.fix-open").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          openFix(button.dataset.fixOpen);
+        });
+      });
+      board.querySelectorAll("button.original").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          useOriginal(button.dataset.original);
+        });
+      });
+      board.querySelectorAll("a.admin-link").forEach((link) => {
+        link.addEventListener("click", (event) => event.stopPropagation());
+      });
+      board.querySelectorAll("article.openable").forEach((article) => {
+        article.addEventListener("click", () => {
+          openId = article.dataset.id;
+          paintViewer();
+        });
+      });
+      board.querySelectorAll("button.name").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          openRename(button.dataset.rename);
+        });
+      });
+      board.querySelectorAll("button.delete").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          deleteEdit(button.dataset.delete);
+        });
+      });
+      board.querySelectorAll("select.fix").forEach((select) => {
+        select.addEventListener("click", (event) => event.stopPropagation());
+        select.addEventListener("change", () => {
+          const value = select.value;
+          select.value = "";
+          if (!value) return;
+          if (value === "custom") openFixCustom(select.dataset.fix);
+          else if (value === "rename") openRename(select.dataset.fix);
+          else fixEdit(select.dataset.fix, value);
+        });
+      });
+      board.querySelectorAll("button.crop").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          openCrop(button.dataset.crop);
+        });
+      });
+      board.querySelectorAll("button.upload").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          uploadEdit(button.dataset.upload);
+        });
+      });
+      paintViewer();
+      if (!editsOpened) {
+        editsOpened = true;
+        if (editsPlace && editsPlace.editId) holdPlace(editsPlace.editId, Number(editsPlace.delta));
+      } else if (keptId) {
+        scrollCard(keptId, keptDelta);
+      }
+    }
+
+    let fixCustomId = "";
+    const fixCustom = document.querySelector("#fix-custom");
+
+    function closeFixCustom() {
+      fixCustomId = "";
+      fixCustom.hidden = true;
+      document.querySelector("#fix-note").textContent = "";
+    }
+
+    let fixPromptId = "";
+    const fixPrompt = document.querySelector("#fix-prompt");
+
+    function closeFixPrompt() {
+      fixPromptId = "";
+      fixPrompt.hidden = true;
+      document.querySelector("#fix-prompt-note").textContent = "";
+    }
+
+    function openFix(id) {
+      const edit = edits.find((item) => item.id === id);
+      if (!edit) return;
+      closeFixCustom();
+      closeRename();
+      fixPromptId = id;
+      document.querySelector("#fix-prompt-name").textContent = edit.filename || "";
+      document.querySelector("#fix-prompt-text").value = edit.prompt || "";
+      document.querySelector("#fix-prompt-note").textContent = "";
+      fixPrompt.hidden = false;
+      document.querySelector("#fix-prompt-text").focus();
+    }
+
+    async function runFixPrompt() {
+      const text = document.querySelector("#fix-prompt-text").value.trim();
+      const note = document.querySelector("#fix-prompt-note");
+      if (!fixPromptId) return;
+      if (!text) {
+        note.textContent = "Write a prompt first.";
+        return;
+      }
+      note.textContent = "Running again.";
+      const res = await fetch("/api/edits/fix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: fixPromptId, fix: "prompt", text }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        note.textContent = body.error || "Could not run that photo again.";
+        return;
+      }
+      closeFixPrompt();
+      if (Array.isArray(body.edits)) {
+        edits = body.edits;
+        stamp = rowStamp(edits);
+        render();
+      }
+    }
+
+    async function useOriginal(id) {
+      const edit = edits.find((item) => item.id === id);
+      if (!edit) return;
+      const res = await fetch("/api/edits/original", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        document.querySelector("#progress").textContent = body.error || "Could not use the original.";
+        return;
+      }
+      if (Array.isArray(body.edits)) {
+        edits = body.edits;
+        stamp = rowStamp(edits);
+        render();
+      }
+    }
+
+    function openFixCustom(id) {
+      const edit = edits.find((item) => item.id === id);
+      if (!edit) return;
+      fixCustomId = id;
+      document.querySelector("#fix-custom-name").textContent = edit.filename || "";
+      document.querySelector("#fix-custom-text").value = "";
+      document.querySelector("#fix-note").textContent = "";
+      fixCustom.hidden = false;
+      document.querySelector("#fix-custom-text").focus();
+    }
+
+    async function fixEdit(id, kind, text) {
+      const note = document.querySelector("#fix-note");
+      const res = await fetch("/api/edits/fix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, fix: kind, text: text || "" }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message = body.error || "Could not send that fix.";
+        if (fixCustom.hidden) document.querySelector("#progress").textContent = message;
+        else note.textContent = message;
+        return;
+      }
+      closeFixCustom();
+      if (Array.isArray(body.edits)) {
+        edits = body.edits;
+        stamp = rowStamp(edits);
+        render();
+      }
+    }
+
+    let renameId = "";
+    let renameTimer = 0;
+    const renameLayer = document.querySelector("#rename");
+
+    function closeRename() {
+      renameId = "";
+      renameLayer.hidden = true;
+      document.querySelector("#rename-note").textContent = "";
+      document.querySelector("#rename-hits").hidden = true;
+    }
+
+    function openRename(id) {
+      const edit = edits.find((item) => item.id === id);
+      if (!edit) return;
+      closeFixCustom();
+      renameId = id;
+      document.querySelector("#rename-current").textContent = edit.filename || "";
+      document.querySelector("#rename-query").value = "";
+      document.querySelector("#rename-note").textContent = "";
+      document.querySelector("#rename-hits").hidden = true;
+      document.querySelector("#rename-hits").innerHTML = "";
+      renameLayer.hidden = false;
+      document.querySelector("#rename-query").focus();
+    }
+
+    async function searchRename() {
+      const list = document.querySelector("#rename-hits");
+      const note = document.querySelector("#rename-note");
+      const query = document.querySelector("#rename-query").value.trim();
+      if (query.length < 2) {
+        list.hidden = true;
+        list.innerHTML = "";
+        return;
+      }
+      const res = await fetch(`/api/tether/products?q=${encodeURIComponent(query)}`);
+      const body = await res.json().catch(() => ({}));
+      if (document.querySelector("#rename-query").value.trim() !== query) return;
+      if (!res.ok) {
+        list.hidden = true;
+        note.textContent = body.error || "Search failed.";
+        return;
+      }
+      const rows = body.products || [];
+      note.textContent = "";
+      if (!rows.length) {
+        list.hidden = false;
+        list.innerHTML = `<li><button type="button">No matching product</button></li>`;
+        return;
+      }
+      list.hidden = false;
+      list.innerHTML = rows.map((row, index) => {
+        const variant = row.variant && row.variant !== "Default Title" ? row.variant : "";
+        const bits = [
+          `<strong>${escapeHtml(row.title || "")}</strong>`,
+          variant ? `<strong>${escapeHtml(variant)}</strong>` : "",
+          escapeHtml(row.vendor || ""),
+          row.sku ? escapeHtml(row.sku) : "",
+        ].filter(Boolean);
+        return `<li><button type="button" data-index="${index}">${bits.join(" · ")}</button></li>`;
+      }).join("");
+      list.querySelectorAll("button").forEach((button) => {
+        const index = Number(button.dataset.index);
+        if (Number.isNaN(index) || !rows[index]) return;
+        button.addEventListener("click", () => applyRename(rows[index]));
+      });
+    }
+
+    async function applyRename(row) {
+      if (!renameId) return;
+      const note = document.querySelector("#rename-note");
+      note.textContent = "Renaming";
+      const res = await fetch("/api/edits/rename", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: renameId, productId: row.productId, sku: row.sku || "" }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        note.textContent = body.error || "Could not rename that photo.";
+        return;
+      }
+      closeRename();
+      if (Array.isArray(body.edits)) {
+        edits = body.edits;
+        stamp = rowStamp(edits);
+        render();
+      }
+    }
+
+    async function refresh() {
+      const res = await fetch("/api/edits");
+      const body = await res.json();
+      if (!res.ok) return;
+      const folderLink = document.querySelector("#folder-link");
+      if (body.folder && body.folder.name) {
+        folderLink.hidden = false;
+        folderLink.textContent = body.folder.name;
+        folderLink.title = body.folder.path || "";
+      }
+      const nextRows = body.edits || [];
+      const next = rowStamp(nextRows);
+      if (next === stamp) return;
+      stamp = next;
+      edits = nextRows;
+      render();
+    }
+
+    async function deleteEdit(id) {
+      const edit = edits.find((item) => item.id === id);
+      const name = edit ? edit.filename : "this edit";
+      if (!confirm(`Delete ${name}?`)) return;
+      const res = await fetch("/api/edits/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const body = await res.json();
+      if (!res.ok) return;
+      if (openId === id) closeViewer();
+      stamp = "";
+      edits = body.edits || [];
+      stamp = rowStamp(edits);
+      render();
+    }
+
+    async function uploadEdit(id) {
+      if (!id || uploadingId) return;
+      uploadingId = id;
+      render();
+      let body = {};
+      let res;
+      try {
+        res = await fetch("/api/edits/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id }),
+        });
+        body = await res.json();
+      } catch (err) {
+        body = { error: "Could not upload this photo." };
+      }
+      uploadingId = "";
+      if (body.edits) {
+        edits = body.edits;
+        stamp = rowStamp(edits);
+      } else {
+        const edit = edits.find((item) => item.id === id);
+        if (edit && !res?.ok) edit.shopifyNote = body.error || "Could not upload this photo.";
+        stamp = "";
+      }
+      render();
+    }
+
+    document.querySelector("#viewer-fix-open").addEventListener("click", () => {
+      const id = document.querySelector("#viewer-fix-open").dataset.fixOpen || openId;
+      if (id) openFix(id);
+    });
+    document.querySelector("#viewer-seamless").addEventListener("click", () => {
+      const id = document.querySelector("#viewer-seamless").dataset.seamless || openId;
+      if (id) fixEdit(id, "seamless");
+    });
+    document.querySelector("#viewer-use-original").addEventListener("click", () => {
+      const id = document.querySelector("#viewer-use-original").dataset.original || openId;
+      if (id) useOriginal(id);
+    });
+    document.querySelector("img#viewer-original").addEventListener("click", (event) => {
+      event.stopPropagation();
+      openZoom(event.currentTarget.currentSrc || event.currentTarget.src, event.currentTarget.alt);
+    });
+    document.querySelector("#viewer-product").addEventListener("click", () => {
+      const id = document.querySelector("#viewer-product").dataset.rename || openId;
+      if (id) openRename(id);
+    });
+    document.querySelector("#viewer-upload").addEventListener("click", () => {
+      if (openId) uploadEdit(openId);
+    });
+    document.querySelector("#viewer-delete").addEventListener("click", () => {
+      if (openId) deleteEdit(openId);
+    });
+    document.querySelector("#viewer-image").addEventListener("click", (event) => {
+      event.stopPropagation();
+      openZoom(event.currentTarget.currentSrc || event.currentTarget.src, event.currentTarget.alt);
+    });
+    document.querySelector("#viewer-close").addEventListener("click", closeViewer);
+    viewer.addEventListener("click", (event) => {
+      if (event.target === viewer) closeViewer();
+    });
+    zoomImage.addEventListener("click", toggleZoomPoint);
+    zoom.addEventListener("click", (event) => {
+      if (event.target === zoom || event.target === zoomStage) closeZoom();
+    });
+    document.querySelector("#zoom-close").addEventListener("click", (event) => {
+      event.stopPropagation();
+      closeZoom();
+    });
+    const cropLayer = document.querySelector("#crop");
+    const cropStage = document.querySelector("#crop-stage");
+    const cropImage = document.querySelector("#crop-image");
+    const cropBox = document.querySelector("#crop-box");
+    let cropShotId = "";
+    let cropDraft = null;
+    let cropDrag = null;
+
+    function placeCropBox() {
+      if (cropLayer.hidden || !cropDraft) return;
+      const stage = cropStage.getBoundingClientRect();
+      const img = cropImage.getBoundingClientRect();
+      if (!img.width || !img.height) return;
+      cropBox.hidden = false;
+      cropBox.style.left = `${img.left - stage.left + cropDraft.x * img.width}px`;
+      cropBox.style.top = `${img.top - stage.top + cropDraft.y * img.height}px`;
+      cropBox.style.width = `${Math.max(8, cropDraft.w * img.width)}px`;
+      cropBox.style.height = `${Math.max(8, cropDraft.h * img.height)}px`;
+    }
+
+    function imageAspect() {
+      if (cropImage.naturalWidth && cropImage.naturalHeight) return cropImage.naturalWidth / cropImage.naturalHeight;
+      const rect = cropImage.getBoundingClientRect();
+      return rect.height ? rect.width / rect.height : 2 / 3;
+    }
+
+    function ratioBox(center, scale) {
+      const aspect = imageAspect();
+      const ratio = 2 / 3;
+      let height = 1;
+      let width = (ratio / aspect) * height;
+      if (width > 1) {
+        width = 1;
+        height = (width * aspect) / ratio;
+      }
+      const size = Math.min(1, Math.max(0.15, scale));
+      width *= size;
+      height *= size;
+      let x = center.x - width / 2;
+      let y = center.y - height / 2;
+      x = Math.min(Math.max(0, x), 1 - width);
+      y = Math.min(Math.max(0, y), 1 - height);
+      return { x, y, w: width, h: height };
+    }
+
+    function applyTwoThree(scale) {
+      const center = cropDraft
+        ? { x: cropDraft.x + cropDraft.w / 2, y: cropDraft.y + cropDraft.h / 2 }
+        : { x: 0.5, y: 0.5 };
+      const size = scale == null ? Number(document.querySelector("#crop-size").value) / 100 || 0.8 : scale;
+      cropDraft = ratioBox(center, size);
+      document.querySelector("#crop-size").value = String(Math.round(size * 100));
+      document.querySelector("#crop-ratio").classList.add("on");
+      placeCropBox();
+    }
+
+    function cropPoint(clientX, clientY) {
+      const img = cropImage.getBoundingClientRect();
+      return {
+        x: img.width ? (clientX - img.left) / img.width : 0,
+        y: img.height ? (clientY - img.top) / img.height : 0,
+      };
+    }
+
+    function resizeRatioFromCorner(handle, origin, point) {
+      const aspect = imageAspect() || 1;
+      const frac = (2 / 3) / aspect;
+      const left = handle.includes("w");
+      const top = handle.includes("n");
+      const anchorX = left ? origin.x + origin.w : origin.x;
+      const anchorY = top ? origin.y + origin.h : origin.y;
+      const spanX = Math.abs(point.x - anchorX);
+      const spanY = Math.abs(point.y - anchorY);
+      let w;
+      let h;
+      if (Math.abs(point.x - anchorX) >= Math.abs(point.y - anchorY)) {
+        w = Math.max(0.08, spanX);
+        h = w / frac;
+      } else {
+        h = Math.max(0.08, spanY);
+        w = h * frac;
+      }
+      const maxW = Math.max(0.08, left ? anchorX : 1 - anchorX);
+      const maxH = Math.max(0.08, top ? anchorY : 1 - anchorY);
+      const fit = Math.min(1, maxW / w, maxH / h);
+      w *= fit;
+      h *= fit;
+      const x = Math.max(0, Math.min(left ? anchorX - w : anchorX, 1 - w));
+      const y = Math.max(0, Math.min(top ? anchorY - h : anchorY, 1 - h));
+      return { x, y, w, h };
+    }
+
+    function openCrop(id) {
+      const edit = edits.find((item) => item.id === id && item.url);
+      if (!edit) return;
+      cropShotId = id;
+      cropDraft = null;
+      cropLayer.hidden = false;
+      const src = `/edit-full/${encodeURIComponent(id)}?v=${encodeURIComponent(edit.version || "")}`;
+      const place = () => requestAnimationFrame(() => applyTwoThree(0.8));
+      cropImage.onload = place;
+      if (cropImage.getAttribute("src") === src && cropImage.complete) place();
+      else cropImage.src = src;
+    }
+
+    function closeCrop() {
+      cropLayer.hidden = true;
+      cropShotId = "";
+      cropDraft = null;
+      cropDrag = null;
+    }
+
+    async function saveCrop(id, crop) {
+      const res = await fetch("/api/edits/crop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, crop }),
+      });
+      const body = await res.json();
+      if (!res.ok || !body.edit) return;
+      edits = edits.map((item) => item.id === id ? { ...item, ...body.edit } : item);
+      stamp = rowStamp(edits);
+      render();
+    }
+
+    document.querySelector("#viewer-crop").addEventListener("click", () => {
+      if (openId) openCrop(openId);
+    });
+    cropBox.addEventListener("pointerdown", (event) => {
+      if (cropLayer.hidden || !cropDraft) return;
+      const handle = event.target.dataset.handle || "";
+      const corner = ["nw", "ne", "sw", "se"].includes(handle);
+      if (!corner && !event.target.closest("#crop-box")) return;
+      cropDrag = {
+        handle: corner ? handle : "move",
+        start: cropPoint(event.clientX, event.clientY),
+        origin: { ...cropDraft },
+      };
+      cropBox.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    cropBox.addEventListener("pointermove", (event) => {
+      if (!cropDrag || !cropDraft) return;
+      const point = cropPoint(event.clientX, event.clientY);
+      const dx = point.x - cropDrag.start.x;
+      const dy = point.y - cropDrag.start.y;
+      const origin = cropDrag.origin;
+      if (cropDrag.handle === "move") {
+        cropDraft = {
+          x: Math.min(Math.max(0, origin.x + dx), 1 - origin.w),
+          y: Math.min(Math.max(0, origin.y + dy), 1 - origin.h),
+          w: origin.w,
+          h: origin.h,
+        };
+        placeCropBox();
+        return;
+      }
+      cropDraft = resizeRatioFromCorner(cropDrag.handle, origin, point);
+      const full = ratioBox({ x: 0.5, y: 0.5 }, 1);
+      const scale = full.w ? Math.min(1, Math.max(0.15, cropDraft.w / full.w)) : 0.8;
+      document.querySelector("#crop-size").value = String(Math.round(scale * 100));
+      placeCropBox();
+    });
+    cropBox.addEventListener("pointerup", () => { cropDrag = null; });
+    cropBox.addEventListener("pointercancel", () => { cropDrag = null; });
+    window.addEventListener("resize", () => { if (!cropLayer.hidden) placeCropBox(); });
+    document.querySelector("#crop-ratio").addEventListener("click", () => applyTwoThree());
+    document.querySelector("#crop-size").addEventListener("input", () => {
+      const center = cropDraft
+        ? { x: cropDraft.x + cropDraft.w / 2, y: cropDraft.y + cropDraft.h / 2 }
+        : { x: 0.5, y: 0.5 };
+      cropDraft = ratioBox(center, Number(document.querySelector("#crop-size").value) / 100);
+      placeCropBox();
+    });
+    document.querySelector("#crop-cancel").addEventListener("click", closeCrop);
+    document.querySelector("#crop-apply").addEventListener("click", async () => {
+      if (!cropShotId || !cropDraft) return;
+      const button = document.querySelector("#crop-apply");
+      button.disabled = true;
+      button.textContent = "Saving";
+      const id = cropShotId;
+      const draft = { ...cropDraft };
+      closeCrop();
+      await saveCrop(id, draft);
+      button.disabled = false;
+      button.textContent = "Apply";
+    });
+    document.querySelector("#crop-clear").addEventListener("click", async () => {
+      if (!cropShotId) return;
+      const id = cropShotId;
+      closeCrop();
+      await saveCrop(id, null);
+    });
+    document.querySelector("#viewer-fix").addEventListener("change", (event) => {
+      const select = event.currentTarget;
+      const value = select.value;
+      const id = select.dataset.fix;
+      select.value = "";
+      if (!value || !id) return;
+      if (value === "custom") openFixCustom(id);
+      else if (value === "rename") openRename(id);
+      else fixEdit(id, value);
+    });
+    fixPrompt.addEventListener("click", (event) => {
+      if (event.target === fixPrompt) closeFixPrompt();
+    });
+    fixPrompt.querySelector("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      runFixPrompt();
+    });
+    document.querySelector("#fix-prompt-cancel").addEventListener("click", closeFixPrompt);
+    fixCustom.addEventListener("click", (event) => {
+      if (event.target === fixCustom) closeFixCustom();
+    });
+    fixCustom.querySelector("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = document.querySelector("#fix-custom-text").value.trim();
+      if (!fixCustomId) return;
+      if (!text) {
+        document.querySelector("#fix-note").textContent = "Write what to fix.";
+        return;
+      }
+      fixEdit(fixCustomId, "custom", text);
+    });
+    document.querySelector("#fix-custom-cancel").addEventListener("click", closeFixCustom);
+    document.querySelector("#rename-query").addEventListener("input", () => {
+      clearTimeout(renameTimer);
+      renameTimer = setTimeout(searchRename, 180);
+    });
+    renameLayer.addEventListener("click", (event) => {
+      if (event.target === renameLayer) closeRename();
+    });
+    document.querySelector("#rename-cancel").addEventListener("click", closeRename);
+    renameLayer.querySelector("form").addEventListener("submit", (event) => event.preventDefault());
+    document.addEventListener("keydown", (event) => {
+      if (!renameLayer.hidden) {
+        if (event.key === "Escape") closeRename();
+        return;
+      }
+      if (!fixPrompt.hidden) {
+        if (event.key === "Escape") closeFixPrompt();
+        return;
+      }
+      if (!fixCustom.hidden) {
+        if (event.key === "Escape") closeFixCustom();
+        return;
+      }
+      if (!cropLayer.hidden) {
+        if (event.key === "Escape") closeCrop();
+        return;
+      }
+      if (!zoom.hidden) {
+        if (event.key === "Escape") closeZoom();
+        return;
+      }
+      if (viewer.hidden) return;
+      if (event.key === "Escape") closeViewer();
+    });
+
+    const promptBox = document.querySelector("#prompt-text");
+    const promptNote = document.querySelector("#prompt-note");
+
+    function paintSettings(rows) {
+      document.querySelector("#prompt-settings").innerHTML = (rows || []).map((row) => `
+        <dt>${escapeHtml(row.label)}</dt>
+        <dd>${escapeHtml(row.value)}</dd>
+      `).join("");
+    }
+
+    async function loadSettings() {
+      const res = await fetch("/api/edits/settings");
+      const body = await res.json();
+      if (!res.ok) {
+        promptNote.textContent = body.error || "Could not load the prompt.";
+        return;
+      }
+      if (document.activeElement !== promptBox) {
+        promptBox.value = body.prompt || "";
+      }
+      paintSettings(body.settings || []);
+    }
+
+    document.querySelector("#prompt-save").addEventListener("click", async () => {
+      promptNote.textContent = "Saving.";
+      const res = await fetch("/api/edits/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: promptBox.value }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        promptNote.textContent = body.error || "Could not save the prompt.";
+        return;
+      }
+      promptBox.value = body.prompt || "";
+      promptNote.textContent = "Saved. The next edit uses this prompt.";
+      paintSettings(body.settings || []);
+    });
+
+    const findForm = document.querySelector("#find-form");
+    const findQuery = document.querySelector("#find-q");
+    findQuery.addEventListener("input", () => {
+      query = findQuery.value;
+      render();
+    });
+    findForm.addEventListener("submit", (event) => event.preventDefault());
+    findQuery.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !findQuery.value) return;
+      event.stopPropagation();
+      findQuery.value = "";
+      query = "";
+      render();
+    });
+
+    window.addEventListener("pagehide", savePlace);
+    window.addEventListener("scroll", () => {
+      if (!editsOpened || holdingPlace) return;
+      clearTimeout(placeTimer);
+      placeTimer = setTimeout(savePlace, 150);
+    }, { passive: true });
+    fetch("/api/status").then((res) => res.json()).then((status) => {
+      window.__tetherAdminStore = status.adminStore || "";
+    }).catch(() => {});
+    loadSettings();
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
